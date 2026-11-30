@@ -1,0 +1,41 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const extDir = path.resolve(__dirname, '../extension');
+
+test('manifest.json is valid MV3 and all referenced assets exist and parse cleanly', () => {
+  const manifestPath = path.join(extDir, 'manifest.json');
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+
+  assert.equal(manifest.manifest_version, 3);
+  assert.ok(manifest.action && manifest.action.default_popup);
+  assert.ok(manifest.background && manifest.background.service_worker);
+  assert.ok(Array.isArray(manifest.content_scripts) && manifest.content_scripts.length >= 1);
+
+  const assetPaths = [
+    ...Object.values(manifest.icons || {}),
+    manifest.action.default_popup,
+    manifest.background.service_worker,
+  ];
+
+  for (const cs of manifest.content_scripts) {
+    assert.ok(Array.isArray(cs.matches) && cs.matches.some((m) => m.includes('youtube.com')));
+    for (const jsFile of cs.js || []) {
+      assetPaths.push(jsFile);
+    }
+  }
+
+  for (const rel of assetPaths) {
+    const fullPath = path.join(extDir, rel);
+    assert.ok(fs.existsSync(fullPath), `Missing referenced file: ${rel}`);
+    if (rel.endsWith('.js')) {
+      const code = fs.readFileSync(fullPath, 'utf8');
+      assert.doesNotThrow(() => new vm.Script(code, { filename: rel }));
+    }
+  }
+});

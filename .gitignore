@@ -1,0 +1,6 @@
+/.user-data-dir*
+/.agents
+/.codex
+/.idea
+/.vscode
+/scripts

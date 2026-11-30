@@ -1,0 +1,327 @@
+(function (root) {
+  'use strict';
+
+  const ZoomMath = root.YTZoomTransform;
+
+  function findPlayerContainer(video) {
+    if (!video) return null;
+    return (
+      video.closest('#movie_player, #shorts-player, .html5-video-player') ||
+      video.parentElement
+    );
+  }
+
+  function isInsidePlayerChrome(target) {
+    if (!target || typeof target.closest !== 'function') return false;
+    return Boolean(
+      target.closest(
+        '.ytp-chrome-bottom, .ytp-chrome-top, .ytp-popup, .ytp-settings-menu, #ytfb-viewer-host, #ytfb-transform-hud'
+      )
+    );
+  }
+
+  function createVideoTransformController(findActiveVideo) {
+    let activeVideo = null;
+    let activeContainer = null;
+    let state = ZoomMath.createDefaultState();
+    let hudEl = null;
+    let hudHideTimer = null;
+
+    let dragging = false;
+    let didDrag = false;
+    let suppressNextClick = false;
+    let lastClientX = 0;
+    let lastClientY = 0;
+
+    const listeners = new Set();
+
+    function notify() {
+      const snapshot = getState();
+      listeners.forEach((cb) => {
+        try {
+          cb(snapshot);
+        } catch (_) {}
+      });
+    }
+
+    function getState() {
+      return {
+        ...state,
+        isIdentity: ZoomMath.isIdentityTransform(state),
+      };
+    }
+
+    function ensureHud(container) {
+      if (!container) return null;
+      if (!hudEl) {
+        hudEl = document.createElement('div');
+        hudEl.id = 'ytfb-transform-hud';
+        Object.assign(hudEl.style, {
+          position: 'absolute',
+          top: '12px',
+          right: '12px',
+          zIndex: '65',
+          display: 'none',
+          alignItems: 'center',
+          gap: '8px',
+          padding: '5px 10px',
+          borderRadius: '8px',
+          background: 'rgba(15, 17, 23, 0.88)',
+          border: '1px solid rgba(148, 163, 184, 0.35)',
+          color: '#f8fafc',
+          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+          fontSize: '12px',
+          fontWeight: '600',
+          boxShadow: '0 8px 24px rgba(0, 0, 0, 0.45)',
+          backdropFilter: 'blur(6px)',
+          pointerEvents: 'auto',
+          userSelect: 'none',
+        });
+
+        const label = document.createElement('span');
+        label.className = 'ytfb-hud-label';
+        hudEl.appendChild(label);
+
+        const resetBtn = document.createElement('button');
+        resetBtn.type = 'button';
+        resetBtn.textContent = 'Reset';
+        Object.assign(resetBtn.style, {
+          border: '1px solid rgba(239, 68, 68, 0.6)',
+          background: 'rgba(239, 68, 68, 0.2)',
+          color: '#fecaca',
+          borderRadius: '5px',
+          padding: '2px 7px',
+          fontSize: '11px',
+          fontWeight: '600',
+          cursor: 'pointer',
+        });
+        resetBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          reset();
+        });
+        resetBtn.addEventListener('mousedown', (e) => e.stopPropagation());
+        hudEl.appendChild(resetBtn);
+      }
+
+      if (hudEl.parentElement !== container) {
+        container.appendChild(hudEl);
+      }
+      return hudEl;
+    }
+
+    function updateHud() {
+      const container = activeContainer || findPlayerContainer(activeVideo);
+      if (!container) return;
+      const hud = ensureHud(container);
+      if (!hud) return;
+
+      const label = hud.querySelector('.ytfb-hud-label');
+      const isIdentity = ZoomMath.isIdentityTransform(state);
+
+      if (hudHideTimer) {
+        clearTimeout(hudHideTimer);
+        hudHideTimer = null;
+      }
+
+      if (isIdentity) {
+        if (hud.style.display === 'flex') {
+          label.textContent = '1.00x · 0°';
+          hudHideTimer = setTimeout(() => {
+            if (ZoomMath.isIdentityTransform(state) && hudEl) {
+              hudEl.style.display = 'none';
+            }
+          }, 900);
+        }
+        return;
+      }
+
+      const parts = [];
+      if (Math.abs(state.scale - 1) >= 0.005) {
+        parts.push(`${state.scale.toFixed(2)}x`);
+      }
+      if (Math.abs(state.rotationDeg) >= 0.05) {
+        const sign = state.rotationDeg > 0 ? '+' : '';
+        parts.push(`${sign}${state.rotationDeg}°`);
+      }
+      if (!parts.length) {
+        parts.push('Pan');
+      }
+      label.textContent = parts.join(' · ');
+      hud.style.display = 'flex';
+    }
+
+    function applyToVideo() {
+      if (!activeVideo) return;
+      const css = ZoomMath.toCssTransform(state);
+      if (!css) {
+        activeVideo.style.removeProperty('transform');
+        activeVideo.style.removeProperty('transform-origin');
+      } else {
+        activeVideo.style.transformOrigin = '50% 50%';
+        activeVideo.style.transform = css;
+      }
+      updateHud();
+      notify();
+    }
+
+    function bindVideo(video) {
+      if (activeVideo === video) return;
+      if (activeVideo) {
+        activeVideo.style.removeProperty('transform');
+        activeVideo.style.removeProperty('transform-origin');
+      }
+      activeVideo = video;
+      activeContainer = findPlayerContainer(video);
+      state = ZoomMath.createDefaultState();
+      if (hudEl && hudEl.parentElement) {
+        hudEl.style.display = 'none';
+      }
+      notify();
+    }
+
+    function reset() {
+      state = ZoomMath.createDefaultState();
+      applyToVideo();
+    }
+
+    function isPointerInVideoViewport(clientX, clientY, event) {
+      const video = findActiveVideo();
+      if (!video) return null;
+      const container = findPlayerContainer(video);
+      if (!container) return null;
+
+      const path = event && typeof event.composedPath === 'function' ? event.composedPath() : [];
+      for (const node of path) {
+        if (node && node.id === 'ytfb-viewer-host') return null;
+      }
+
+      const rect = container.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return null;
+      const inside =
+        clientX >= rect.left &&
+        clientX <= rect.right &&
+        clientY >= rect.top &&
+        clientY <= rect.bottom;
+      if (!inside) return null;
+
+      return { video, container };
+    }
+
+    function onWheel(e) {
+      const isZoom = e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey;
+      const isRotate = e.shiftKey && e.altKey && !e.ctrlKey && !e.metaKey;
+      if (!isZoom && !isRotate) return;
+
+      const hit = isPointerInVideoViewport(e.clientX, e.clientY, e);
+      if (!hit) return;
+
+      const delta = ZoomMath.extractWheelDelta(e);
+      if (delta === 0) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      bindVideo(hit.video);
+      activeContainer = hit.container;
+
+      const rect = hit.video.getBoundingClientRect();
+      const rectCenterX = rect.left + rect.width / 2;
+      const rectCenterY = rect.top + rect.height / 2;
+
+      if (isRotate) {
+        state = ZoomMath.applyRotationDelta(state, delta, {
+          pointerX: e.clientX,
+          pointerY: e.clientY,
+          rectCenterX,
+          rectCenterY,
+        });
+      } else {
+        state = ZoomMath.applyZoomAtPoint(state, {
+          delta,
+          pointerX: e.clientX,
+          pointerY: e.clientY,
+          rectCenterX,
+          rectCenterY,
+        });
+      }
+
+      applyToVideo();
+    }
+
+    function onMouseDown(e) {
+      if (e.button !== 0 || state.scale <= 1.01) return;
+      const target =
+        typeof e.composedPath === 'function' && e.composedPath().length > 0
+          ? e.composedPath()[0]
+          : e.target;
+      if (isInsidePlayerChrome(target)) return;
+
+      const hit = isPointerInVideoViewport(e.clientX, e.clientY, e);
+      if (!hit) return;
+
+      bindVideo(hit.video);
+      dragging = true;
+      didDrag = false;
+      lastClientX = e.clientX;
+      lastClientY = e.clientY;
+    }
+
+    function onMouseMove(e) {
+      if (!dragging) return;
+      const dx = e.clientX - lastClientX;
+      const dy = e.clientY - lastClientY;
+      if (!didDrag && Math.hypot(dx, dy) < 4) return;
+
+      didDrag = true;
+      lastClientX = e.clientX;
+      lastClientY = e.clientY;
+      state = ZoomMath.applyPanDelta(state, dx, dy);
+      applyToVideo();
+    }
+
+    function onMouseUp() {
+      if (!dragging) return;
+      dragging = false;
+      if (didDrag) {
+        suppressNextClick = true;
+        setTimeout(() => {
+          suppressNextClick = false;
+        }, 80);
+      }
+      didDrag = false;
+    }
+
+    function onClickCapture(e) {
+      if (!suppressNextClick) return;
+      suppressNextClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+    }
+
+    function attach() {
+      window.addEventListener('wheel', onWheel, { passive: false, capture: true });
+      window.addEventListener('mousedown', onMouseDown, true);
+      window.addEventListener('mousemove', onMouseMove, true);
+      window.addEventListener('mouseup', onMouseUp, true);
+      window.addEventListener('click', onClickCapture, true);
+    }
+
+    function subscribe(cb) {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    }
+
+    return {
+      attach,
+      reset,
+      bindVideo,
+      getState,
+      subscribe,
+    };
+  }
+
+  root.YTVideoTransformController = {
+    createVideoTransformController,
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
