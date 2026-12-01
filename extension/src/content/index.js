@@ -1,6 +1,7 @@
 (function (root) {
   'use strict';
 
+  const I18n = root.YTI18n;
   const controller = root.YTFramePlayerController.createPlayerController();
   const transformController = root.YTVideoTransformController.createVideoTransformController(
     root.YTFramePlayerController.findActiveVideo
@@ -50,15 +51,27 @@
 
   if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
     chrome.storage.local.get(
-      { autoScanOnOpen: false, autoMaxQuality: true, viewerOpen: false },
+      { autoScanOnOpen: false, autoMaxQuality: true, viewerOpen: false, language: 'auto' },
       (res) => {
         prefs.autoScanOnOpen = Boolean(res && res.autoScanOnOpen);
         prefs.autoMaxQuality = res && res.autoMaxQuality !== undefined ? Boolean(res.autoMaxQuality) : true;
         prefs.viewerOpen = Boolean(res && res.viewerOpen);
+        if (I18n) {
+          I18n.setLanguagePref(res && res.language ? res.language : 'auto');
+        }
         prefsLoaded = true;
         maybeAutoRestoreViewer();
       }
     );
+
+    if (chrome.storage.onChanged) {
+      chrome.storage.onChanged.addListener((changes, areaName) => {
+        if (areaName !== 'local') return;
+        if (changes.language && I18n) {
+          I18n.setLanguagePref(changes.language.newValue || 'auto');
+        }
+      });
+    }
   } else {
     prefsLoaded = true;
   }
@@ -83,8 +96,11 @@
     btn.id = 'ytfb-player-btn';
     btn.className = 'ytp-button';
     btn.type = 'button';
-    btn.title = 'Xem từng frame tại ts hiện tại (Alt+F)';
-    btn.setAttribute('aria-label', 'Frame-by-Frame Viewer (Alt+F)');
+    btn.title = I18n ? I18n.t('launcher.playerTitle') : 'View frame by frame at current ts (Alt+F)';
+    btn.setAttribute(
+      'aria-label',
+      I18n ? I18n.t('launcher.playerAria') : 'Frame-by-Frame Viewer (Alt+F)'
+    );
     btn.style.display = 'inline-flex';
     btn.style.alignItems = 'center';
     btn.style.justifyContent = 'center';
@@ -111,13 +127,39 @@
     if (!belowLauncherBtn) return;
     const open = viewer.isOpen();
     belowLauncherBtn.classList.toggle('is-open', open);
+    belowLauncherBtn.title = I18n
+      ? I18n.t('launcher.belowTitle')
+      : 'Open / close Frame-by-Frame Viewer at current ts (Alt+F)';
     const labelEl = belowLauncherBtn.querySelector('.ytfb-label');
     if (labelEl) {
-      labelEl.textContent = open ? 'Đóng Frame Viewer' : 'Xem Frame tại ts hiện tại';
+      labelEl.textContent = open
+        ? I18n
+          ? I18n.t('launcher.close')
+          : 'Close Frame Viewer'
+        : I18n
+          ? I18n.t('launcher.open')
+          : 'View Frame at current ts';
     }
     if (belowLauncherHint) {
-      belowLauncherHint.textContent = open ? 'Đang mở' : 'Alt+F';
+      belowLauncherHint.textContent = open
+        ? I18n
+          ? I18n.t('launcher.isOpen')
+          : 'Open'
+        : 'Alt+F';
     }
+  }
+
+  function applyLauncherTranslations() {
+    const playerBtn = document.querySelector('#ytfb-player-btn');
+    if (playerBtn && I18n) {
+      playerBtn.title = I18n.t('launcher.playerTitle');
+      playerBtn.setAttribute('aria-label', I18n.t('launcher.playerAria'));
+    }
+    updateBelowLauncherState();
+  }
+
+  if (I18n) {
+    I18n.onChange(applyLauncherTranslations);
   }
 
   function injectBelowVideoButton() {
@@ -203,13 +245,13 @@
           color: #475569;
         }
       </style>
-      <button type="button" class="launch-btn" title="Mở / đóng Frame-by-Frame Viewer tại thời điểm ts hiện tại (Alt+F)">
+      <button type="button" class="launch-btn" title="Frame-by-Frame Viewer (Alt+F)">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <rect x="2.5" y="4.5" width="19" height="15" rx="2.5"></rect>
           <path d="M6.5 4.5v15M17.5 4.5v15"></path>
           <polygon points="10.5,9.2 14.8,12 10.5,14.8" fill="currentColor" stroke="none"></polygon>
         </svg>
-        <span class="ytfb-label">Xem Frame tại ts hiện tại</span>
+        <span class="ytfb-label"></span>
         <span class="ytfb-kbd">Alt+F</span>
       </button>
     `;
@@ -331,7 +373,11 @@
       if (!res.ok) {
         viewer.showBanner(res.error, 'error');
       } else {
-        viewer.showBanner(`Đã lưu ${res.filename}`, 'info', 2500);
+        viewer.showBanner(
+          I18n ? I18n.t('banner.savedPng', { filename: res.filename }) : `Saved ${res.filename}`,
+          'info',
+          2500
+        );
       }
     }
   }

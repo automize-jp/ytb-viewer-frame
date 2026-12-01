@@ -1,6 +1,8 @@
 'use strict';
 
-(function () {
+(function (root) {
+  const I18n = root.YTI18n;
+
   const statusPill = document.getElementById('status-pill');
   const notYoutubeEl = document.getElementById('not-youtube');
   const youtubePanelEl = document.getElementById('youtube-panel');
@@ -12,10 +14,40 @@
   const scanBtn = document.getElementById('btn-scan-strip');
   const autoScanCheckbox = document.getElementById('opt-auto-scan');
   const autoMaxQualityCheckbox = document.getElementById('opt-auto-max-quality');
+  const langSelect = document.getElementById('opt-language');
   const stepButtons = Array.from(document.querySelectorAll('.btn-step'));
 
   let activeTabId = null;
   let pollTimer = null;
+  let isYouTubePage = false;
+  let lastStatusRes = null;
+
+  function populateLanguageOptions() {
+    if (!langSelect || !I18n) return;
+    const currentPref = I18n.getLanguagePref();
+    langSelect.innerHTML = '';
+    I18n.getLanguageOptions().forEach((opt) => {
+      const optionEl = document.createElement('option');
+      optionEl.value = opt.value;
+      optionEl.textContent = opt.label;
+      langSelect.appendChild(optionEl);
+    });
+    langSelect.value = currentPref;
+  }
+
+  function applyTranslations() {
+    if (!I18n) return;
+    document.documentElement.lang = I18n.getLanguage();
+    I18n.applyToDom(document);
+    populateLanguageOptions();
+
+    if (!isYouTubePage && activeTabId === null && !notYoutubeEl.classList.contains('hidden')) {
+      statusPill.textContent = I18n.t('popup.status.notYoutube');
+      statusPill.className = 'pill pill-muted';
+    } else if (isYouTubePage) {
+      renderStatus(lastStatusRes);
+    }
+  }
 
   function setDisabledAll(disabled) {
     toggleBtn.disabled = disabled;
@@ -26,10 +58,11 @@
   }
 
   function renderStatus(res) {
+    lastStatusRes = res;
     if (!res || !res.hasVideo) {
-      statusPill.textContent = 'Chờ video';
+      statusPill.textContent = I18n.t('popup.status.waiting');
       statusPill.className = 'pill pill-muted';
-      videoTitleEl.textContent = 'Chưa phát hiện video đang phát trên trang này';
+      videoTitleEl.textContent = I18n.t('popup.noVideo');
       metricTsEl.textContent = '--:--.---';
       metricFrameEl.textContent = '--';
       metricFpsEl.textContent = '--';
@@ -44,13 +77,13 @@
     metricFpsEl.textContent = `${res.fpsLabel || '30'}${res.fpsSource === 'auto' ? '' : ' ' + (res.fpsSource || '')}`;
 
     if (res.isOpen) {
-      statusPill.textContent = 'Đang mở';
+      statusPill.textContent = I18n.t('popup.status.open');
       statusPill.className = 'pill pill-active';
-      toggleBtn.textContent = 'Đóng Frame Viewer';
+      toggleBtn.textContent = I18n.t('popup.closeViewer');
     } else {
-      statusPill.textContent = 'Sẵn sàng';
+      statusPill.textContent = I18n.t('popup.status.ready');
       statusPill.className = 'pill pill-ready';
-      toggleBtn.textContent = 'Mở Frame Viewer tại ts hiện tại';
+      toggleBtn.textContent = I18n.t('popup.openViewer');
     }
   }
 
@@ -72,9 +105,26 @@
     const stored = await chrome.storage.local.get({
       autoScanOnOpen: false,
       autoMaxQuality: true,
+      language: 'auto',
     });
+
+    if (I18n) {
+      I18n.setLanguagePref(stored.language || 'auto');
+      I18n.onChange(() => {
+        applyTranslations();
+      });
+      applyTranslations();
+    }
+
     autoScanCheckbox.checked = Boolean(stored.autoScanOnOpen);
     autoMaxQualityCheckbox.checked = stored.autoMaxQuality !== false;
+
+    if (langSelect && I18n) {
+      langSelect.addEventListener('change', async () => {
+        I18n.setLanguagePref(langSelect.value);
+        await chrome.storage.local.set({ language: I18n.getLanguagePref() });
+      });
+    }
 
     autoScanCheckbox.addEventListener('change', async () => {
       await chrome.storage.local.set({ autoScanOnOpen: autoScanCheckbox.checked });
@@ -97,12 +147,14 @@
     const isYouTube = /^https:\/\/(www\.|m\.)?youtube\.com\//i.test(url);
 
     if (!tab || !tab.id || !isYouTube) {
-      statusPill.textContent = 'Ngoài YouTube';
+      isYouTubePage = false;
+      statusPill.textContent = I18n.t('popup.status.notYoutube');
       statusPill.className = 'pill pill-muted';
       notYoutubeEl.classList.remove('hidden');
       return;
     }
 
+    isYouTubePage = true;
     activeTabId = tab.id;
     youtubePanelEl.classList.remove('hidden');
 
@@ -133,4 +185,4 @@
   });
 
   init();
-})();
+})(typeof globalThis !== 'undefined' ? globalThis : this);

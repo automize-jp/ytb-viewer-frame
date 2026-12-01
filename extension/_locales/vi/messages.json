@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "YouTube Frame-by-Frame Viewer"
+  },
+  "extShortName": {
+    "message": "YT Frame Viewer"
+  },
+  "extDescription": {
+    "message": "Xem và phân tích video YouTube từng frame một tại thời điểm ts hiện tại với độ chính xác cao."
+  },
+  "actionTitle": {
+    "message": "YouTube Frame-by-Frame Viewer (Alt+F)"
+  },
+  "commandToggleDesc": {
+    "message": "Mở hoặc đóng Frame-by-Frame Viewer tại timestamp hiện tại"
+  }
+}

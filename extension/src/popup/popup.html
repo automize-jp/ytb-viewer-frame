@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -13,38 +13,40 @@
         <span class="brand-badge">FB</span>
         <div>
           <h1>YT Frame Viewer</h1>
-          <p class="subtitle">Xem YouTube từng frame tại ts hiện tại</p>
+          <p class="subtitle" data-i18n="popup.subtitle">Inspect YouTube frame by frame at current ts</p>
         </div>
       </div>
-      <span id="status-pill" class="pill pill-muted">Đang kiểm tra</span>
+      <span id="status-pill" class="pill pill-muted" data-i18n="popup.status.checking">Checking</span>
     </header>
 
     <main id="not-youtube" class="card hidden">
-      <p class="empty-msg">Hãy mở một video trên <strong>youtube.com</strong> để sử dụng Frame-by-Frame Viewer.</p>
+      <p class="empty-msg">
+        <span data-i18n="popup.emptyBefore">Open a video on </span><strong>youtube.com</strong><span data-i18n="popup.emptyAfter"> to use the Frame-by-Frame Viewer.</span>
+      </p>
     </main>
 
     <main id="youtube-panel" class="hidden">
       <section class="card telemetry-card">
-        <div id="video-title" class="video-title">Đang tìm video...</div>
+        <div id="video-title" class="video-title" data-i18n="popup.videoSearching">Looking for video...</div>
         <div class="metrics-grid">
           <div class="metric">
-            <span class="metric-label">Timestamp (ts)</span>
+            <span class="metric-label" data-i18n="popup.metric.timestamp">Timestamp (ts)</span>
             <span id="metric-ts" class="metric-value mono">--:--.---</span>
           </div>
           <div class="metric">
-            <span class="metric-label">Frame #</span>
+            <span class="metric-label" data-i18n="popup.metric.frame">Frame #</span>
             <span id="metric-frame" class="metric-value mono">--</span>
           </div>
           <div class="metric">
-            <span class="metric-label">FPS</span>
+            <span class="metric-label" data-i18n="popup.metric.fps">FPS</span>
             <span id="metric-fps" class="metric-value mono">--</span>
           </div>
         </div>
       </section>
 
       <section class="actions">
-        <button id="btn-toggle-viewer" class="btn btn-primary">
-          Mở Frame Viewer tại ts hiện tại
+        <button id="btn-toggle-viewer" class="btn btn-primary" data-i18n="popup.openViewer">
+          Open Frame Viewer at current ts
         </button>
         <div class="step-row">
           <button class="btn btn-step" data-delta="-5">-5f</button>
@@ -52,36 +54,42 @@
           <button class="btn btn-step" data-delta="1">+1f</button>
           <button class="btn btn-step" data-delta="5">+5f</button>
         </div>
-        <button id="btn-scan-strip" class="btn btn-secondary">
-          Chụp dải frame quanh ts hiện tại
+        <button id="btn-scan-strip" class="btn btn-secondary" data-i18n="popup.scanStrip">
+          Capture frame strip around current ts
         </button>
       </section>
 
       <section class="card prefs-card">
         <label class="toggle-row">
           <input type="checkbox" id="opt-auto-max-quality">
-          <span>Tự chọn độ phân giải cao nhất khi mở viewer</span>
+          <span data-i18n="popup.opt.autoMaxQuality">Auto-select highest quality when opening viewer</span>
         </label>
         <label class="toggle-row" style="margin-top: 6px;">
           <input type="checkbox" id="opt-auto-scan">
-          <span>Tự động quét dải frame (±4f) khi mở viewer</span>
+          <span data-i18n="popup.opt.autoScan">Auto-scan frame strip (±4f) when opening viewer</span>
         </label>
       </section>
 
       <section class="card shortcuts-card">
-        <div class="section-title">Phím tắt trên YouTube</div>
+        <div class="section-title" data-i18n="popup.shortcuts.title">YouTube Shortcuts</div>
         <div class="shortcut-list">
-          <div><kbd>Alt</kbd>+<kbd>F</kbd> Mở / đóng viewer tại ts</div>
-          <div><kbd>←</kbd> / <kbd>→</kbd> hoặc <kbd>,</kbd> / <kbd>.</kbd> Lùi / tiến 1 frame</div>
-          <div><kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> Lùi / tiến 5 frames</div>
-          <div><kbd>A</kbd> Ghim mốc ts₀ &nbsp;·&nbsp; <kbd>R</kbd> Về ts₀</div>
-          <div><kbd>C</kbd> Quét dải frame &nbsp;·&nbsp; <kbd>S</kbd> Lưu PNG</div>
-          <div><kbd>Shift</kbd>+<kbd>Wheel</kbd> (trong video) Zoom tại vị trí chuột</div>
-          <div><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>Wheel</kbd> (trong video) Xoay quanh chuột</div>
+          <div><kbd>Alt</kbd>+<kbd>F</kbd> <span data-i18n="popup.shortcuts.toggle">Open / close viewer at ts</span></div>
+          <div><kbd>←</kbd> / <kbd>→</kbd> <span data-i18n="common.or">or</span> <kbd>,</kbd> / <kbd>.</kbd> <span data-i18n="popup.shortcuts.step1">Step back / forward 1 frame</span></div>
+          <div><kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> <span data-i18n="popup.shortcuts.step5">Step back / forward 5 frames</span></div>
+          <div><kbd>A</kbd> <span data-i18n="popup.shortcuts.pinAnchor">Pin ts₀ anchor</span> &nbsp;·&nbsp; <kbd>R</kbd> <span data-i18n="popup.shortcuts.jumpAnchor">Jump to ts₀</span></div>
+          <div><kbd>C</kbd> <span data-i18n="popup.shortcuts.scan">Scan frame strip</span> &nbsp;·&nbsp; <kbd>S</kbd> <span data-i18n="popup.shortcuts.savePng">Save PNG</span></div>
+          <div><kbd>Shift</kbd>+<kbd>Wheel</kbd> <span data-i18n="popup.shortcuts.zoom">(on video) Zoom at cursor</span></div>
+          <div><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>Wheel</kbd> <span data-i18n="popup.shortcuts.rotate">(on video) Rotate around cursor</span></div>
         </div>
       </section>
     </main>
+
+    <footer class="card lang-bar">
+      <label class="lang-label" for="opt-language" data-i18n="lang.label">Language</label>
+      <select id="opt-language" class="lang-select"></select>
+    </footer>
   </div>
+  <script src="../core/i18n.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "YouTube Frame-by-Frame Viewer"
+  },
+  "extShortName": {
+    "message": "YT Frame Viewer"
+  },
+  "extDescription": {
+    "message": "현재 타임스탬프(ts)에서 YouTube 동영상을 프레임 단위로 정밀하게 확인하고 분석합니다."
+  },
+  "actionTitle": {
+    "message": "YouTube Frame-by-Frame Viewer (Alt+F)"
+  },
+  "commandToggleDesc": {
+    "message": "현재 타임스탬프에서 Frame-by-Frame Viewer 열기 또는 닫기"
+  }
+}

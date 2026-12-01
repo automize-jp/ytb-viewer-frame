@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "YouTube Frame-by-Frame Viewer",
-  "short_name": "YT Frame Viewer",
+  "default_locale": "en",
+  "name": "__MSG_extName__",
+  "short_name": "__MSG_extShortName__",
   "version": "1.0.0",
-  "description": "Xem và phân tích video YouTube từng frame một tại thời điểm ts hiện tại với độ chính xác cao.",
+  "description": "__MSG_extDescription__",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
@@ -14,7 +15,7 @@
     "storage"
   ],
   "action": {
-    "default_title": "YouTube Frame-by-Frame Viewer (Alt+F)",
+    "default_title": "__MSG_actionTitle__",
     "default_popup": "src/popup/popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
@@ -31,7 +32,7 @@
         "default": "Alt+Shift+F",
         "mac": "Alt+Shift+F"
       },
-      "description": "Mở hoặc đóng Frame-by-Frame Viewer tại timestamp hiện tại"
+      "description": "__MSG_commandToggleDesc__"
     }
   },
   "content_scripts": [
@@ -54,6 +55,7 @@
         "https://youtube.com/*"
       ],
       "js": [
+        "src/core/i18n.js",
         "src/core/frameMath.js",
         "src/core/fpsDetector.js",
         "src/core/zoomTransform.js",

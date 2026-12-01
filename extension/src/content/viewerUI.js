@@ -1,14 +1,19 @@
 (function (root) {
   'use strict';
 
+  const I18n = root.YTI18n;
   const FrameMath = root.YTFrameMath;
   const FpsDetector = root.YTFpsDetector;
+
+  function t(key, vars) {
+    return I18n ? I18n.t(key, vars) : key;
+  }
 
   const STYLES = `
     :host {
       all: initial;
       display: block;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Yu Gothic UI", "Malgun Gothic", "Microsoft YaHei", "PingFang SC", sans-serif;
       color: #f1f5f9;
       margin-bottom: 12px;
       z-index: 99999;
@@ -475,17 +480,17 @@
       panel.innerHTML = `
         <div class="top-bar">
           <div class="group">
-            <span class="brand"><span class="brand-dot"></span>Frame Viewer</span>
-            <button id="ts-chip" class="ts-chip mono" title="Click để nhập timestamp hoặc #frame (ví dụ: 1:23.5 hoặc #2500)">00:00.000</button>
+            <span class="brand"><span class="brand-dot"></span><span data-i18n="viewer.brand">Frame Viewer</span></span>
+            <button id="ts-chip" class="ts-chip mono" data-i18n-title="viewer.tsChipTitle">00:00.000</button>
             <form id="jump-form" class="jump-form hidden">
-              <input id="jump-input" class="jump-input" type="text" placeholder="ts hoặc #frame" />
-              <button type="submit" class="btn">Đi</button>
-              <button type="button" id="jump-cancel" class="btn">Huỷ</button>
+              <input id="jump-input" class="jump-input" type="text" data-i18n-placeholder="viewer.jumpPlaceholder" />
+              <button type="submit" class="btn" data-i18n="viewer.jumpGo">Go</button>
+              <button type="button" id="jump-cancel" class="btn" data-i18n="viewer.jumpCancel">Cancel</button>
             </form>
             <span id="frame-chip" class="frame-chip mono">#0</span>
-            <span id="quality-chip" class="frame-chip mono hidden" title="Độ phân giải video hiện tại"></span>
-            <select id="fps-select" class="fps-select" title="Chọn FPS để bước frame chính xác">
-              <option value="auto">FPS: Auto</option>
+            <span id="quality-chip" class="frame-chip mono hidden" data-i18n-title="viewer.qualityTitle"></span>
+            <select id="fps-select" class="fps-select" data-i18n-title="viewer.fpsTitle">
+              <option value="auto" data-i18n="viewer.fpsAuto">FPS: Auto</option>
               <option value="23.976">23.976 fps</option>
               <option value="24">24 fps</option>
               <option value="25">25 fps</option>
@@ -499,43 +504,43 @@
           </div>
           <div class="group">
             <div class="anchor-box">
-              <button id="btn-pin-anchor" class="btn" title="Ghim mốc ts₀ hiện tại (Phím A)">Ghim ts₀</button>
+              <button id="btn-pin-anchor" class="btn" data-i18n="viewer.pinAnchor" data-i18n-title="viewer.pinAnchorTitle">Pin ts₀</button>
               <span id="anchor-readout" class="mono hidden"></span>
-              <button id="btn-jump-anchor" class="btn hidden" title="Quay lại mốc ts₀ (Phím R)">Về ts₀</button>
-              <button id="btn-clear-anchor" class="btn hidden" title="Xoá mốc ts₀">×</button>
+              <button id="btn-jump-anchor" class="btn hidden" data-i18n="viewer.jumpAnchor" data-i18n-title="viewer.jumpAnchorTitle">To ts₀</button>
+              <button id="btn-clear-anchor" class="btn hidden" data-i18n-title="viewer.clearAnchorTitle">×</button>
             </div>
-            <button id="btn-toggle-float" class="btn" title="Chuyển nổi / gắn dưới player">Nổi</button>
-            <button id="btn-close" class="btn btn-icon" title="Đóng Frame Viewer (Esc)">×</button>
+            <button id="btn-toggle-float" class="btn" data-i18n-title="viewer.floatTitle">Float</button>
+            <button id="btn-close" class="btn btn-icon" data-i18n-title="viewer.closeTitle">×</button>
           </div>
         </div>
 
         <div class="controls-bar">
           <div class="group step-group">
-            <button class="btn" data-step="-10" title="Lùi 10 frames">-10f</button>
-            <button class="btn" data-step="-5" title="Lùi 5 frames (Shift+←)">-5f</button>
-            <button class="btn" data-step="-1" title="Lùi 1 frame (← hoặc ,)">-1f</button>
-            <button id="btn-play-pause" class="btn btn-accent" title="Phát / Tạm dừng (Space)">▶ / ⏸</button>
-            <button class="btn" data-step="1" title="Tiến 1 frame (→ hoặc .)">+1f</button>
-            <button class="btn" data-step="5" title="Tiến 5 frames (Shift+→)">+5f</button>
-            <button class="btn" data-step="10" title="Tiến 10 frames">+10f</button>
+            <button class="btn" data-step="-10" data-i18n-title="viewer.stepBack10Title">-10f</button>
+            <button class="btn" data-step="-5" data-i18n-title="viewer.stepBack5Title">-5f</button>
+            <button class="btn" data-step="-1" data-i18n-title="viewer.stepBack1Title">-1f</button>
+            <button id="btn-play-pause" class="btn btn-accent" data-i18n-title="viewer.playPauseTitle">▶ / ⏸</button>
+            <button class="btn" data-step="1" data-i18n-title="viewer.stepFwd1Title">+1f</button>
+            <button class="btn" data-step="5" data-i18n-title="viewer.stepFwd5Title">+5f</button>
+            <button class="btn" data-step="10" data-i18n-title="viewer.stepFwd10Title">+10f</button>
           </div>
 
           <div class="group">
-            <div class="speed-group" title="Tốc độ phát chậm để kiểm tra chuyển động">
+            <div class="speed-group" data-i18n-title="viewer.speedTitle">
               <button class="speed-btn" data-rate="0.1">0.1x</button>
               <button class="speed-btn" data-rate="0.25">0.25x</button>
               <button class="speed-btn" data-rate="0.5">0.5x</button>
               <button class="speed-btn" data-rate="1">1x</button>
             </div>
-            <button id="btn-zoom" class="btn" title="Phóng to frame hiện tại để soi chi tiết">Soi Zoom</button>
-            <button id="btn-reset-video-transform" class="btn hidden" title="Đặt lại zoom/xoay trực tiếp trên video">1x · 0°</button>
-            <button id="btn-save-png" class="btn" title="Tải frame hiện tại thành PNG (Phím S)">Lưu PNG</button>
-            <select id="radius-select" class="fps-select" title="Số frame chụp mỗi bên quanh ts">
+            <button id="btn-zoom" class="btn" data-i18n="viewer.zoomBtn" data-i18n-title="viewer.zoomBtnTitle">Zoom Loupe</button>
+            <button id="btn-reset-video-transform" class="btn hidden" data-i18n-title="viewer.resetTransformTitle">1x · 0°</button>
+            <button id="btn-save-png" class="btn" data-i18n="viewer.savePngBtn" data-i18n-title="viewer.savePngTitle">Save PNG</button>
+            <select id="radius-select" class="fps-select" data-i18n-title="viewer.radiusTitle">
               <option value="4">±4f</option>
               <option value="6" selected>±6f</option>
               <option value="10">±10f</option>
             </select>
-            <button id="btn-scan-strip" class="btn btn-accent" title="Chụp dải frame quanh timestamp hiện tại (Phím C)">Quét dải frame</button>
+            <button id="btn-scan-strip" class="btn btn-accent" data-i18n="viewer.scanBtn" data-i18n-title="viewer.scanBtnTitle">Scan Strip</button>
           </div>
         </div>
 
@@ -546,13 +551,13 @@
 
         <div id="zoom-drawer" class="zoom-drawer hidden">
           <div class="zoom-toolbar">
-            <span class="mono" id="zoom-info">Zoom 2x · Kéo để di chuyển</span>
+            <span class="mono" id="zoom-info" data-i18n="viewer.zoomInfoInit">Zoom 2x · Drag to pan</span>
             <div class="group">
               <button class="btn zoom-preset" data-zoom="1">1x</button>
               <button class="btn zoom-preset" data-zoom="2">2x</button>
               <button class="btn zoom-preset" data-zoom="4">4x</button>
               <button class="btn zoom-preset" data-zoom="8">8x</button>
-              <button id="btn-zoom-reset" class="btn">Căn giữa</button>
+              <button id="btn-zoom-reset" class="btn" data-i18n="viewer.zoomCenter">Center</button>
             </div>
           </div>
           <div id="zoom-viewport" class="zoom-viewport">
@@ -563,27 +568,30 @@
 
         <div id="filmstrip-drawer" class="filmstrip-drawer hidden">
           <div class="filmstrip-header">
-            <span id="filmstrip-title">Dải frame quanh ts</span>
+            <span id="filmstrip-title" data-i18n="viewer.filmstripTitle">Frame strip around ts</span>
             <div class="group">
-              <button id="btn-scan-cancel" class="btn hidden">Huỷ quét</button>
-              <button id="btn-strip-clear" class="btn">Ẩn dải</button>
+              <button id="btn-scan-cancel" class="btn hidden" data-i18n="viewer.scanCancel">Cancel scan</button>
+              <button id="btn-strip-clear" class="btn" data-i18n="viewer.stripHide">Hide strip</button>
             </div>
           </div>
           <div id="filmstrip-track" class="filmstrip-track"></div>
         </div>
 
         <div class="hint-bar">
-          <span><strong>← / →</strong> hoặc <strong>, / .</strong>: ±1 frame</span>
-          <span><strong>Shift+← / →</strong>: ±5 frames</span>
-          <span><strong>Shift+Wheel</strong> (trên video): Zoom tại chuột</span>
-          <span><strong>Shift+Alt+Wheel</strong> (trên video): Xoay</span>
-          <span><strong>A</strong>: Ghim ts₀ · <strong>R</strong>: Về ts₀</span>
-          <span><strong>C</strong>: Quét dải · <strong>S</strong>: Lưu PNG</span>
-          <span><strong>Esc</strong>: Đóng</span>
+          <span><strong>← / →</strong> <span data-i18n="common.or">or</span> <strong>, / .</strong>: <span data-i18n="viewer.hint.step1">±1 frame</span></span>
+          <span><strong>Shift+← / →</strong>: <span data-i18n="viewer.hint.step5">±5 frames</span></span>
+          <span><strong>Shift+Wheel</strong> <span data-i18n="viewer.hint.videoZoom">(on video): Zoom at cursor</span></span>
+          <span><strong>Shift+Alt+Wheel</strong> <span data-i18n="viewer.hint.videoRotate">(on video): Rotate</span></span>
+          <span><strong>A</strong>: <span data-i18n="viewer.hint.pin">Pin ts₀</span> · <strong>R</strong>: <span data-i18n="viewer.hint.jumpAnchor">To ts₀</span></span>
+          <span><strong>C</strong>: <span data-i18n="viewer.hint.scan">Scan strip</span> · <strong>S</strong>: <span data-i18n="viewer.hint.savePng">Save PNG</span></span>
+          <span><strong>Esc</strong>: <span data-i18n="viewer.hint.close">Close</span></span>
         </div>
       `;
 
       shadow.appendChild(panel);
+      if (I18n) {
+        I18n.applyToDom(panel);
+      }
 
       els.tsChip = shadow.getElementById('ts-chip');
       els.jumpForm = shadow.getElementById('jump-form');
@@ -654,7 +662,7 @@
         const st = controller.getState();
         const parsed = FrameMath.parseJumpInput(els.jumpInput.value, st.fps, st.duration);
         if (!parsed) {
-          showBanner('Định dạng không hợp lệ. Nhập ví dụ 01:23.450 hoặc #2500.', 'error');
+          showBanner(t('banner.invalidJump'), 'error');
           return;
         }
         exitJumpMode();
@@ -757,7 +765,7 @@
         if (!res.ok) {
           showBanner(res.error, 'error');
         } else {
-          showBanner(`Đã lưu ${res.filename}`, 'info', 2800);
+          showBanner(t('banner.savedPng', { filename: res.filename }), 'info', 2800);
         }
       });
 
@@ -786,7 +794,7 @@
 
     function updateFloatLabel() {
       if (!els.btnToggleFloat) return;
-      els.btnToggleFloat.textContent = isFloating ? 'Gắn dưới player' : 'Nổi';
+      els.btnToggleFloat.textContent = isFloating ? t('viewer.dock') : t('viewer.float');
     }
 
     function centerZoomCanvas() {
@@ -807,7 +815,7 @@
     function applyZoomTransform() {
       if (!els.zoomCanvas) return;
       els.zoomCanvas.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
-      els.zoomInfo.textContent = `Zoom ${zoomScale}x · Kéo chuột để soi chi tiết (cuộn để phóng to/thu nhỏ)`;
+      els.zoomInfo.textContent = t('viewer.zoomInfo', { scale: zoomScale });
     }
 
     function refreshZoomCanvasIfOpen(shouldCenter = false) {
@@ -839,12 +847,13 @@
       const radius = overrideRadius || selectedRadius;
       els.filmstripDrawer.classList.remove('hidden');
       els.btnScanCancel.classList.remove('hidden');
-      els.filmstripTitle.textContent = 'Đang quét các frame quanh ts...';
+      els.filmstripTitle.textContent = t('viewer.filmstripScanning');
 
       const res = await controller.captureFilmstrip({
         radius,
         onProgress: ({ current, total, offset }) => {
-          scanProgressText = `Đang chụp frame ${current}/${total} (${offset >= 0 ? '+' : ''}${offset}f)...`;
+          const offsetStr = `${offset >= 0 ? '+' : ''}${offset}`;
+          scanProgressText = t('viewer.filmstripProgress', { current, total, offset: offsetStr });
           els.filmstripTitle.textContent = scanProgressText;
         },
       });
@@ -852,7 +861,7 @@
       els.btnScanCancel.classList.add('hidden');
 
       if (!res || !res.ok) {
-        showBanner((res && res.error) || 'Không thể quét dải frame.', 'error');
+        showBanner((res && res.error) || t('banner.scanFailed'), 'error');
         if (!capturedFilmstrip) {
           els.filmstripDrawer.classList.add('hidden');
         }
@@ -865,16 +874,26 @@
       refreshZoomCanvasIfOpen();
     }
 
+    function updateFilmstripTitle() {
+      if (!els.filmstripTitle || !capturedFilmstrip) return;
+      const frames = capturedFilmstrip.frames || [];
+      if (!frames.length) return;
+      const originLabel = FrameMath.formatTimestamp(capturedFilmstrip.originTime);
+      const fpsStr = capturedFilmstrip.fps.toFixed(capturedFilmstrip.fps % 1 === 0 ? 0 : 2);
+      els.filmstripTitle.textContent = t('viewer.filmstripSummary', {
+        count: frames.length,
+        origin: originLabel,
+        fps: fpsStr,
+      });
+    }
+
     function buildFilmstripCards() {
       if (!els.filmstripDrawer || !capturedFilmstrip) return;
       const frames = capturedFilmstrip.frames || [];
       if (!frames.length) return;
 
       els.filmstripDrawer.classList.remove('hidden');
-      const originLabel = FrameMath.formatTimestamp(capturedFilmstrip.originTime);
-      els.filmstripTitle.textContent = `${frames.length} frames quanh ts ${originLabel} (${capturedFilmstrip.fps.toFixed(
-        capturedFilmstrip.fps % 1 === 0 ? 0 : 2
-      )} fps)`;
+      updateFilmstripTitle();
 
       els.filmstripTrack.innerHTML = '';
       frames.forEach((f) => {
@@ -970,13 +989,15 @@
       const autoOpt = els.fpsSelect.querySelector('option[value="auto"]');
       if (autoOpt) {
         const suffix = state.fpsSource === 'est' ? ' est' : '';
-        autoOpt.textContent = `FPS: Auto (${state.fpsLabel}${suffix})`;
+        autoOpt.textContent = t('viewer.fpsAutoWithVal', {
+          value: `${state.fpsLabel}${suffix}`,
+        });
       }
       if (state.fpsSource !== 'manual') {
         els.fpsSelect.value = 'auto';
       }
 
-      els.btnPlayPause.textContent = state.paused ? '▶ Phát' : '⏸ Dừng';
+      els.btnPlayPause.textContent = state.paused ? t('viewer.playBtn') : t('viewer.pauseBtn');
 
       shadow.querySelectorAll('.speed-btn').forEach((btn) => {
         const r = Number(btn.getAttribute('data-rate'));
@@ -1017,7 +1038,7 @@
       }
       els.btnResetVideoTransform.classList.remove('hidden');
       const sign = t.rotationDeg > 0 ? '+' : '';
-      els.btnResetVideoTransform.textContent = `Reset ${t.scale.toFixed(2)}x · ${sign}${t.rotationDeg}°`;
+      els.btnResetVideoTransform.textContent = `${I18n ? I18n.t('transform.reset') : 'Reset'} ${t.scale.toFixed(2)}x · ${sign}${t.rotationDeg}°`;
     }
 
     function notifyVisibility(meta = {}) {
@@ -1042,7 +1063,7 @@
         controller.ensureHighestQuality().then((qRes) => {
           if (qRes && qRes.qualitySwitched && isOpen) {
             showBanner(
-              `Đang chuyển lên độ phân giải cao nhất (${qRes.bestQualityLabel || qRes.quality})`,
+              t('banner.maxQualitySwitched', { quality: qRes.bestQualityLabel || qRes.quality }),
               'info',
               3000
             );
@@ -1079,11 +1100,31 @@
       return () => visibilityListeners.delete(cb);
     }
 
+    function applyTranslations() {
+      if (!shadow || !I18n) return;
+      I18n.applyToDom(shadow);
+      updateFloatLabel();
+      if (zoomOpen) {
+        applyZoomTransform();
+      } else if (els.zoomInfo) {
+        els.zoomInfo.textContent = t('viewer.zoomInfoInit');
+      }
+      if (capturedFilmstrip && !controller.getState().isScanning) {
+        updateFilmstripTitle();
+      }
+      if (isOpen) {
+        render(controller.getState());
+      }
+    }
+
     controller.subscribe(render);
     if (transformController) {
       transformController.subscribe(() => {
         if (isOpen) renderVideoTransformStatus();
       });
+    }
+    if (I18n) {
+      I18n.onChange(applyTranslations);
     }
 
     return {

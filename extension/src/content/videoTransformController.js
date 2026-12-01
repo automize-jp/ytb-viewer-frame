@@ -1,6 +1,7 @@
 (function (root) {
   'use strict';
 
+  const I18n = root.YTI18n;
   const ZoomMath = root.YTZoomTransform;
 
   function findPlayerContainer(video) {
@@ -25,6 +26,7 @@
     let activeContainer = null;
     let state = ZoomMath.createDefaultState();
     let hudEl = null;
+    let resetBtnEl = null;
     let hudHideTimer = null;
 
     let dragging = false;
@@ -84,7 +86,8 @@
 
         const resetBtn = document.createElement('button');
         resetBtn.type = 'button';
-        resetBtn.textContent = 'Reset';
+        resetBtn.textContent = I18n ? I18n.t('transform.reset') : 'Reset';
+        resetBtnEl = resetBtn;
         Object.assign(resetBtn.style, {
           border: '1px solid rgba(239, 68, 68, 0.6)',
           background: 'rgba(239, 68, 68, 0.2)',
@@ -145,7 +148,7 @@
         parts.push(`${sign}${state.rotationDeg}°`);
       }
       if (!parts.length) {
-        parts.push('Pan');
+        parts.push(I18n ? I18n.t('transform.pan') : 'Pan');
       }
       label.textContent = parts.join(' · ');
       hud.style.display = 'flex';
@@ -310,6 +313,17 @@
     function subscribe(cb) {
       listeners.add(cb);
       return () => listeners.delete(cb);
+    }
+
+    if (I18n) {
+      I18n.onChange(() => {
+        if (resetBtnEl) {
+          resetBtnEl.textContent = I18n.t('transform.reset');
+        }
+        if (hudEl && hudEl.style.display === 'flex') {
+          updateHud();
+        }
+      });
     }
 
     return {

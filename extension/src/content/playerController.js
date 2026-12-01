@@ -1,8 +1,13 @@
 (function (root) {
   'use strict';
 
+  const I18n = root.YTI18n;
   const FrameMath = root.YTFrameMath;
   const FpsDetector = root.YTFpsDetector;
+
+  function msg(key, fallback) {
+    return I18n ? I18n.t(key) : fallback;
+  }
 
   function findActiveVideo() {
     const preferred = [
@@ -519,7 +524,7 @@
     function captureCurrentFrameCanvas(maxWidth = 0) {
       const v = ensureVideo();
       if (!v || !v.videoWidth || !v.videoHeight) {
-        return { ok: false, error: 'Video chưa sẵn sàng để chụp frame.' };
+        return { ok: false, error: msg('error.videoNotReadyCapture', 'Video is not ready to capture a frame.') };
       }
 
       let width = v.videoWidth;
@@ -541,14 +546,17 @@
       } catch (_) {
         return {
           ok: false,
-          error: 'Video có bảo vệ DRM hoặc nguồn bị hạn chế CORS nên không thể đọc pixel.',
+          error: msg(
+            'error.drmOrCorsPixel',
+            'Video is DRM-protected or CORS-restricted, so pixels cannot be read.'
+          ),
         };
       }
     }
 
     function downloadCurrentFramePng() {
       const v = ensureVideo();
-      if (!v) return { ok: false, error: 'Không tìm thấy video.' };
+      if (!v) return { ok: false, error: msg('error.videoNotFound', 'Video not found.') };
       const cap = captureCurrentFrameCanvas(0);
       if (!cap.ok) return cap;
 
@@ -578,7 +586,7 @@
       return enqueue(async () => {
         const v = ensureVideo();
         if (!v || !v.videoWidth || !v.videoHeight) {
-          return { ok: false, error: 'Video chưa sẵn sàng.' };
+          return { ok: false, error: msg('error.videoNotReady', 'Video is not ready.') };
         }
 
         if (!v.paused) v.pause();
@@ -587,7 +595,10 @@
         const { fps } = getEffectiveFpsInfo();
         const plan = FrameMath.buildFilmstripPlan(originTime, fps, radius, v.duration);
         if (!plan.length) {
-          return { ok: false, error: 'Không có frame hợp lệ quanh timestamp hiện tại.' };
+          return {
+            ok: false,
+            error: msg('error.noValidFrames', 'No valid frames around current timestamp.'),
+          };
         }
 
         isScanning = true;
@@ -634,8 +645,10 @@
                 dataUrl,
               });
             } catch (_) {
-              taintedError =
-                'Video được bảo vệ DRM hoặc bị hạn chế CORS nên không thể chụp thumbnail.';
+              taintedError = msg(
+                'error.drmOrCorsThumb',
+                'Video is DRM-protected or CORS-restricted, so thumbnails cannot be captured.'
+              );
               break;
             }
           }

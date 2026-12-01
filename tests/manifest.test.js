@@ -39,3 +39,27 @@ test('manifest.json is valid MV3 and all referenced assets exist and parse clean
     }
   }
 });
+
+test('_locales messages.json covers default_locale, all 5 languages, and every __MSG_*__ key in manifest.json', () => {
+  const manifestRaw = fs.readFileSync(path.join(extDir, 'manifest.json'), 'utf8');
+  const manifest = JSON.parse(manifestRaw);
+
+  assert.equal(manifest.default_locale, 'en');
+
+  const msgMatches = [...manifestRaw.matchAll(/__MSG_([A-Za-z0-9_@]+)__/g)].map((m) => m[1]);
+  assert.ok(msgMatches.length >= 1, 'Expected manifest.json to reference __MSG_*__ keys');
+
+  const expectedLocales = ['en', 'vi', 'ja', 'ko', 'zh_CN'];
+  for (const locale of expectedLocales) {
+    const msgPath = path.join(extDir, '_locales', locale, 'messages.json');
+    assert.ok(fs.existsSync(msgPath), `Missing _locales/${locale}/messages.json`);
+    const messages = JSON.parse(fs.readFileSync(msgPath, 'utf8'));
+
+    for (const key of msgMatches) {
+      assert.ok(
+        messages[key] && typeof messages[key].message === 'string' && messages[key].message.trim().length > 0,
+        `Missing or empty message for "${key}" in _locales/${locale}/messages.json`
+      );
+    }
+  }
+});

@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "YouTube Frame-by-Frame Viewer"
+  },
+  "extShortName": {
+    "message": "YT Frame Viewer"
+  },
+  "extDescription": {
+    "message": "在当前时间戳 (ts) 高精度逐帧查看与分析 YouTube 视频。"
+  },
+  "actionTitle": {
+    "message": "YouTube Frame-by-Frame Viewer (Alt+F)"
+  },
+  "commandToggleDesc": {
+    "message": "在当前时间戳打开或关闭 Frame-by-Frame Viewer"
+  }
+}
