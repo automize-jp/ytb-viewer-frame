@@ -30,7 +30,7 @@
     "toggle-frame-viewer": {
       "suggested_key": {
         "default": "Alt+Shift+F",
-        "mac": "Alt+Shift+F"
+        "mac": "Option+Shift+F"
       },
       "description": "__MSG_commandToggleDesc__"
     }
@@ -56,6 +56,7 @@
       ],
       "js": [
         "src/core/i18n.js",
+        "src/core/shortcutConfig.js",
         "src/core/frameMath.js",
         "src/core/fpsDetector.js",
         "src/core/zoomTransform.js",

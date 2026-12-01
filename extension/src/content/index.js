@@ -2,6 +2,7 @@
   'use strict';
 
   const I18n = root.YTI18n;
+  const ShortcutConfig = root.YTShortcutConfig;
   const controller = root.YTFramePlayerController.createPlayerController();
   const transformController = root.YTVideoTransformController.createVideoTransformController(
     root.YTFramePlayerController.findActiveVideo
@@ -9,6 +10,10 @@
   transformController.attach();
   const viewer = root.YTFrameViewerUI.createViewerUI(controller, transformController);
   let lastVideoId = null;
+
+  const defaultShortcut = ShortcutConfig ? ShortcutConfig.DEFAULT_SHORTCUT : 'Alt+Shift+F';
+  let activeShortcut = defaultShortcut;
+  let lastChordToggleAt = 0;
 
   let prefs = {
     autoScanOnOpen: false,
@@ -24,6 +29,54 @@
       autoMaxQuality: prefs.autoMaxQuality,
       persist: true,
     };
+  }
+
+  function formatCurrentShortcutText() {
+    return ShortcutConfig
+      ? ShortcutConfig.formatShortcutText(activeShortcut)
+      : activeShortcut;
+  }
+
+  function formatCurrentShortcutParts() {
+    return ShortcutConfig
+      ? ShortcutConfig.formatShortcutParts(activeShortcut)
+      : activeShortcut.split('+');
+  }
+
+  function setActiveShortcut(nextRaw) {
+    const normalized = ShortcutConfig
+      ? ShortcutConfig.normalizeShortcut(nextRaw, defaultShortcut)
+      : nextRaw || defaultShortcut;
+    if (normalized === activeShortcut) return;
+    activeShortcut = normalized;
+    if (typeof viewer.setToggleShortcut === 'function') {
+      viewer.setToggleShortcut(activeShortcut);
+    }
+    applyLauncherTranslations();
+  }
+
+  function requestBrowserShortcutSync() {
+    if (typeof chrome === 'undefined' || !chrome.runtime || typeof chrome.runtime.sendMessage !== 'function') {
+      return;
+    }
+    try {
+      chrome.runtime.sendMessage({ type: 'YTFB_SYNC_SHORTCUT' }, (res) => {
+        // Read runtime.lastError to silence unchecked error when worker is waking
+        void (chrome.runtime && chrome.runtime.lastError);
+        if (res && res.shortcut) {
+          setActiveShortcut(res.shortcut);
+        }
+      });
+    } catch (_) {}
+  }
+
+  function toggleViewerFromChord() {
+    const now = Date.now();
+    if (now - lastChordToggleAt < 250) {
+      return Promise.resolve(false);
+    }
+    lastChordToggleAt = now;
+    return Promise.resolve(viewer.toggle(getOpenOptions()));
   }
 
   function isVideoRoute() {
@@ -51,14 +104,31 @@
 
   if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
     chrome.storage.local.get(
-      { autoScanOnOpen: false, autoMaxQuality: true, viewerOpen: false, language: 'auto' },
+      {
+        autoScanOnOpen: false,
+        autoMaxQuality: true,
+        viewerOpen: false,
+        language: 'auto',
+        toggleShortcut: defaultShortcut,
+      },
       (res) => {
         prefs.autoScanOnOpen = Boolean(res && res.autoScanOnOpen);
-        prefs.autoMaxQuality = res && res.autoMaxQuality !== undefined ? Boolean(res.autoMaxQuality) : true;
+        prefs.autoMaxQuality =
+          res && res.autoMaxQuality !== undefined ? Boolean(res.autoMaxQuality) : true;
         prefs.viewerOpen = Boolean(res && res.viewerOpen);
+        if (res && res.toggleShortcut) {
+          activeShortcut = ShortcutConfig
+            ? ShortcutConfig.normalizeShortcut(res.toggleShortcut, defaultShortcut)
+            : res.toggleShortcut;
+        }
+        if (typeof viewer.setToggleShortcut === 'function') {
+          viewer.setToggleShortcut(activeShortcut);
+        }
         if (I18n) {
           I18n.setLanguagePref(res && res.language ? res.language : 'auto');
         }
+        applyLauncherTranslations();
+        requestBrowserShortcutSync();
         prefsLoaded = true;
         maybeAutoRestoreViewer();
       }
@@ -70,11 +140,20 @@
         if (changes.language && I18n) {
           I18n.setLanguagePref(changes.language.newValue || 'auto');
         }
+        if (changes.toggleShortcut && changes.toggleShortcut.newValue) {
+          setActiveShortcut(changes.toggleShortcut.newValue);
+        }
       });
     }
   } else {
     prefsLoaded = true;
   }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      requestBrowserShortcutSync();
+    }
+  });
 
   function isEditableTarget(target) {
     if (!target) return false;
@@ -87,20 +166,32 @@
     );
   }
 
+  function updatePlayerButtonTooltip(btn) {
+    if (!btn) return;
+    const shortcut = formatCurrentShortcutText();
+    btn.title = I18n
+      ? I18n.t('launcher.playerTitle', { shortcut })
+      : `View frame by frame at current ts (${shortcut})`;
+    btn.setAttribute(
+      'aria-label',
+      I18n ? I18n.t('launcher.playerAria', { shortcut }) : `Frame-by-Frame Viewer (${shortcut})`
+    );
+  }
+
   function injectPlayerControlButton() {
     const rightControls = document.querySelector('#movie_player .ytp-right-controls');
     if (!rightControls) return;
-    if (rightControls.querySelector('#ytfb-player-btn')) return;
+    const existingBtn = rightControls.querySelector('#ytfb-player-btn');
+    if (existingBtn) {
+      updatePlayerButtonTooltip(existingBtn);
+      return;
+    }
 
     const btn = document.createElement('button');
     btn.id = 'ytfb-player-btn';
     btn.className = 'ytp-button';
     btn.type = 'button';
-    btn.title = I18n ? I18n.t('launcher.playerTitle') : 'View frame by frame at current ts (Alt+F)';
-    btn.setAttribute(
-      'aria-label',
-      I18n ? I18n.t('launcher.playerAria') : 'Frame-by-Frame Viewer (Alt+F)'
-    );
+    updatePlayerButtonTooltip(btn);
     btn.style.display = 'inline-flex';
     btn.style.alignItems = 'center';
     btn.style.justifyContent = 'center';
@@ -120,16 +211,32 @@
     rightControls.insertBefore(btn, rightControls.firstChild);
   }
 
+  let belowLauncherHost = null;
   let belowLauncherBtn = null;
-  let belowLauncherHint = null;
+  let belowLauncherKeycaps = null;
+
+  function syncBelowLauncherTheme() {
+    if (!belowLauncherHost) return;
+    const isDark = document.documentElement.hasAttribute('dark');
+    belowLauncherHost.classList.toggle('ytfb-light', !isDark);
+  }
 
   function updateBelowLauncherState() {
     if (!belowLauncherBtn) return;
     const open = viewer.isOpen();
+    const floating = typeof viewer.isFloating === 'function' ? viewer.isFloating() : false;
+    if (belowLauncherHost) {
+      belowLauncherHost.classList.toggle('ytfb-docked-hidden', open && !floating);
+    }
+
+    const shortcut = formatCurrentShortcutText();
+    const parts = formatCurrentShortcutParts();
+
     belowLauncherBtn.classList.toggle('is-open', open);
     belowLauncherBtn.title = I18n
-      ? I18n.t('launcher.belowTitle')
-      : 'Open / close Frame-by-Frame Viewer at current ts (Alt+F)';
+      ? I18n.t('launcher.belowTitle', { shortcut })
+      : `Open / close Frame-by-Frame Viewer at current ts (${shortcut})`;
+
     const labelEl = belowLauncherBtn.querySelector('.ytfb-label');
     if (labelEl) {
       labelEl.textContent = open
@@ -140,20 +247,22 @@
           ? I18n.t('launcher.open')
           : 'View Frame at current ts';
     }
-    if (belowLauncherHint) {
-      belowLauncherHint.textContent = open
-        ? I18n
-          ? I18n.t('launcher.isOpen')
-          : 'Open'
-        : 'Alt+F';
+
+    if (belowLauncherKeycaps) {
+      belowLauncherKeycaps.innerHTML = '';
+      parts.forEach((part) => {
+        const cap = document.createElement('kbd');
+        cap.className = 'ytfb-cap';
+        cap.textContent = part;
+        belowLauncherKeycaps.appendChild(cap);
+      });
     }
   }
 
   function applyLauncherTranslations() {
     const playerBtn = document.querySelector('#ytfb-player-btn');
-    if (playerBtn && I18n) {
-      playerBtn.title = I18n.t('launcher.playerTitle');
-      playerBtn.setAttribute('aria-label', I18n.t('launcher.playerAria'));
+    if (playerBtn) {
+      updatePlayerButtonTooltip(playerBtn);
     }
     updateBelowLauncherState();
   }
@@ -168,17 +277,16 @@
 
     const existing = belowEl.querySelector('#ytfb-below-launcher');
     if (existing) {
-      const isDark = document.documentElement.hasAttribute('dark');
-      existing.classList.toggle('ytfb-light', !isDark);
+      belowLauncherHost = existing;
+      syncBelowLauncherTheme();
       updateBelowLauncherState();
       return;
     }
 
     const host = document.createElement('div');
     host.id = 'ytfb-below-launcher';
-    if (!document.documentElement.hasAttribute('dark')) {
-      host.classList.add('ytfb-light');
-    }
+    belowLauncherHost = host;
+    syncBelowLauncherTheme();
 
     const shadow = host.attachShadow({ mode: 'open' });
     shadow.innerHTML = `
@@ -187,77 +295,131 @@
           all: initial;
           display: flex;
           align-items: center;
-          gap: 10px;
           margin: 10px 0 8px;
-          font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Yu Gothic UI", "Malgun Gothic", "Microsoft YaHei", "PingFang SC", sans-serif;
+          -webkit-font-smoothing: antialiased;
+        }
+        :host(.ytfb-docked-hidden) {
+          display: none !important;
         }
         .launch-btn {
           appearance: none;
           display: inline-flex;
           align-items: center;
           gap: 8px;
-          height: 36px;
-          padding: 0 14px;
-          border-radius: 18px;
-          border: 1px solid rgba(255, 255, 255, 0.14);
-          background: rgba(255, 255, 255, 0.1);
-          color: #f1f5f9;
-          font-size: 13px;
-          font-weight: 500;
+          height: 34px;
+          padding: 0 9px 0 7px;
+          border-radius: 8px;
+          border: 1px solid #2a2e3b;
+          background: #14161d;
+          color: #f4f6fa;
+          font-family: inherit;
+          font-size: 12.5px;
+          font-weight: 600;
           cursor: pointer;
-          transition: background 0.14s ease, border-color 0.14s ease;
+          transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
         }
         .launch-btn:hover {
-          background: rgba(255, 255, 255, 0.18);
-          border-color: rgba(255, 255, 255, 0.28);
+          background: #1d202b;
+          border-color: #3a4052;
+        }
+        .launch-btn:focus-visible {
+          outline: 2px solid #38bdf8;
+          outline-offset: 2px;
+        }
+        .brand-mark {
+          width: 20px;
+          height: 20px;
+          border-radius: 5px;
+          background: #ef4444;
+          color: #ffffff;
+          display: grid;
+          place-items: center;
+          flex-shrink: 0;
+        }
+        .ytfb-label {
+          line-height: 1;
+          white-space: nowrap;
+        }
+        .ytfb-keycaps {
+          display: inline-flex;
+          align-items: center;
+          gap: 3px;
+          margin-left: 2px;
+        }
+        .ytfb-cap {
+          display: inline-block;
+          padding: 1px 5px;
+          min-width: 18px;
+          text-align: center;
+          border-radius: 4px;
+          background: #090a0e;
+          border: 1px solid #2b3040;
+          color: #cbd2df;
+          font-size: 10.5px;
+          font-weight: 600;
+          line-height: 1.35;
+          font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         }
         .launch-btn.is-open {
-          background: rgba(239, 68, 68, 0.22);
-          border-color: rgba(239, 68, 68, 0.65);
+          background: #1f1417;
+          border-color: rgba(239, 68, 68, 0.55);
           color: #fecaca;
         }
         .launch-btn.is-open:hover {
-          background: rgba(239, 68, 68, 0.32);
+          background: #2a191e;
+          border-color: rgba(239, 68, 68, 0.8);
         }
-        .ytfb-kbd {
-          font-size: 11px;
-          padding: 2px 6px;
-          border-radius: 999px;
-          background: rgba(0, 0, 0, 0.28);
-          color: #cbd5e1;
-          font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        .launch-btn.is-open .ytfb-cap {
+          background: rgba(9, 10, 14, 0.72);
+          border-color: rgba(239, 68, 68, 0.35);
+          color: #fecaca;
         }
+
+        /* Adaptive Light Theme for YouTube Light Mode */
         :host(.ytfb-light) .launch-btn {
-          background: rgba(0, 0, 0, 0.05);
-          border-color: rgba(0, 0, 0, 0.12);
-          color: #0f0f0f;
+          background: #f3f5f8;
+          border-color: #d5dae3;
+          color: #0f172a;
         }
         :host(.ytfb-light) .launch-btn:hover {
-          background: rgba(0, 0, 0, 0.1);
+          background: #e8ecf2;
+          border-color: #bcc4d2;
+        }
+        :host(.ytfb-light) .ytfb-cap {
+          background: #ffffff;
+          border-color: #cbd2df;
+          color: #334155;
         }
         :host(.ytfb-light) .launch-btn.is-open {
-          background: rgba(239, 68, 68, 0.12);
-          border-color: rgba(220, 38, 38, 0.55);
+          background: #fef2f2;
+          border-color: rgba(220, 38, 38, 0.45);
           color: #b91c1c;
         }
-        :host(.ytfb-light) .ytfb-kbd {
-          background: rgba(0, 0, 0, 0.08);
-          color: #475569;
+        :host(.ytfb-light) .launch-btn.is-open:hover {
+          background: #fee2e2;
+        }
+        :host(.ytfb-light) .launch-btn.is-open .ytfb-cap {
+          background: #ffffff;
+          border-color: rgba(220, 38, 38, 0.35);
+          color: #b91c1c;
         }
       </style>
-      <button type="button" class="launch-btn" title="Frame-by-Frame Viewer (Alt+F)">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="2.5" y="4.5" width="19" height="15" rx="2.5"></rect>
-          <path d="M6.5 4.5v15M17.5 4.5v15"></path>
-          <polygon points="10.5,9.2 14.8,12 10.5,14.8" fill="currentColor" stroke="none"></polygon>
-        </svg>
+      <button type="button" class="launch-btn">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2.5" y="4.5" width="19" height="15" rx="2.5"></rect>
+            <path d="M6.5 4.5v15M17.5 4.5v15"></path>
+            <polygon points="10.5,9.2 14.8,12 10.5,14.8" fill="currentColor" stroke="none"></polygon>
+          </svg>
+        </span>
         <span class="ytfb-label"></span>
-        <span class="ytfb-kbd">Alt+F</span>
+        <span class="ytfb-keycaps"></span>
       </button>
     `;
 
     belowLauncherBtn = shadow.querySelector('.launch-btn');
-    belowLauncherHint = shadow.querySelector('.ytfb-kbd');
+    belowLauncherKeycaps = shadow.querySelector('.ytfb-keycaps');
 
     belowLauncherBtn.addEventListener('click', (e) => {
       e.preventDefault();
@@ -292,11 +454,10 @@
         : e.target;
     if (isEditableTarget(actualTarget)) return;
 
-    // Alt+F toggles the Frame-by-Frame Viewer at current ts
-    if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyF') {
+    if (ShortcutConfig && ShortcutConfig.matchesKeyboardEvent(e, activeShortcut)) {
       e.preventDefault();
       e.stopPropagation();
-      viewer.toggle(getOpenOptions());
+      toggleViewerFromChord();
       return;
     }
 
@@ -306,6 +467,12 @@
     if (e.key === 'Escape' && noMod) {
       e.preventDefault();
       e.stopPropagation();
+      if (
+        typeof viewer.closeShortcutsDialogIfOpen === 'function' &&
+        viewer.closeShortcutsDialogIfOpen()
+      ) {
+        return;
+      }
       viewer.close();
       return;
     }
@@ -418,6 +585,14 @@
   window.addEventListener('yt-navigate-finish', syncYouTubePage);
   window.addEventListener('yt-page-data-updated', syncYouTubePage);
 
+  const themeObserver = new MutationObserver(() => {
+    syncBelowLauncherTheme();
+  });
+  themeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['dark'],
+  });
+
   let domSyncTimer = null;
   const observer = new MutationObserver(() => {
     if (domSyncTimer) return;
@@ -444,6 +619,16 @@
         return true;
       }
 
+      if (message.type === 'YTFB_COMMAND_TOGGLE') {
+        toggleViewerFromChord().then(() => {
+          sendResponse({
+            ...controller.getState(),
+            isOpen: viewer.isOpen(),
+          });
+        });
+        return true;
+      }
+
       if (message.type === 'YTFB_TOGGLE') {
         Promise.resolve(viewer.toggle(getOpenOptions())).then(() => {
           sendResponse({
@@ -452,6 +637,15 @@
           });
         });
         return true;
+      }
+
+      if (message.type === 'YTFB_PLAY_PAUSE') {
+        const state = controller.togglePlayPause() || controller.getState();
+        sendResponse({
+          ...state,
+          isOpen: viewer.isOpen(),
+        });
+        return false;
       }
 
       if (message.type === 'YTFB_STEP') {
@@ -466,15 +660,47 @@
         return true;
       }
 
+      if (message.type === 'YTFB_SAVE_PNG') {
+        const res = controller.downloadCurrentFramePng();
+        if (viewer.isOpen()) {
+          if (!res.ok) {
+            viewer.showBanner(res.error, 'error');
+          } else {
+            viewer.showBanner(
+              I18n ? I18n.t('banner.savedPng', { filename: res.filename }) : `Saved ${res.filename}`,
+              'info',
+              2500
+            );
+          }
+        }
+        sendResponse({
+          ...res,
+          state: {
+            ...controller.getState(),
+            isOpen: viewer.isOpen(),
+          },
+        });
+        return false;
+      }
+
       if (message.type === 'YTFB_SCAN_STRIP') {
-        viewer.triggerFilmstripScan().then(() => {
-          sendResponse({ ok: true });
+        viewer.triggerFilmstripScan().then((scanRes) => {
+          sendResponse({
+            ...(scanRes || { ok: true }),
+            state: {
+              ...controller.getState(),
+              isOpen: viewer.isOpen(),
+            },
+          });
         });
         return true;
       }
 
       if (message.type === 'YTFB_SET_PREFS' && message.prefs) {
         const wasAutoMax = prefs.autoMaxQuality;
+        if (message.prefs.toggleShortcut) {
+          setActiveShortcut(message.prefs.toggleShortcut);
+        }
         prefs = { ...prefs, ...message.prefs };
         if (!wasAutoMax && prefs.autoMaxQuality && viewer.isOpen()) {
           controller.ensureHighestQuality();

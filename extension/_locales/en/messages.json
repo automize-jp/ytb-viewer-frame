@@ -9,9 +9,9 @@
     "message": "Inspect and analyze YouTube videos frame by frame at the current timestamp (ts) with high precision."
   },
   "actionTitle": {
-    "message": "YouTube Frame-by-Frame Viewer (Alt+F)"
+    "message": "YouTube Frame-by-Frame Viewer"
   },
   "commandToggleDesc": {
-    "message": "Open or close Frame-by-Frame Viewer at the current timestamp"
+    "message": "Open/close Frame-by-Frame Viewer"
   }
 }

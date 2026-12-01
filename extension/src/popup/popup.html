@@ -10,86 +10,236 @@
   <div class="popup-shell">
     <header class="popup-header">
       <div class="brand">
-        <span class="brand-badge">FB</span>
-        <div>
-          <h1>YT Frame Viewer</h1>
-          <p class="subtitle" data-i18n="popup.subtitle">Inspect YouTube frame by frame at current ts</p>
-        </div>
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2.5" y="4.5" width="19" height="15" rx="2.5"></rect>
+            <path d="M6.5 4.5v15M17.5 4.5v15"></path>
+            <polygon points="10.5,9.2 14.8,12 10.5,14.8" fill="currentColor" stroke="none"></polygon>
+          </svg>
+        </span>
+        <h1 class="brand-title">YT Frame Viewer</h1>
       </div>
-      <span id="status-pill" class="pill pill-muted" data-i18n="popup.status.checking">Checking</span>
+
+      <div class="lang-picker">
+        <svg class="lang-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5"></circle>
+          <path d="M2.5 12h19"></path>
+          <path d="M12 2.5a14.5 14.5 0 0 1 0 19 14.5 14.5 0 0 1 0-19Z"></path>
+        </svg>
+        <select id="opt-language" class="lang-select" data-i18n-aria-label="lang.label" data-i18n-title="lang.label"></select>
+      </div>
     </header>
 
-    <main id="not-youtube" class="card hidden">
+    <section id="not-youtube" class="stage-off-yt hidden">
+      <div class="off-yt-top">
+        <span class="status-pill pill-muted">
+          <span class="status-dot"></span>
+          <span data-i18n="popup.status.notYoutube">Not YouTube</span>
+        </span>
+      </div>
       <p class="empty-msg">
         <span data-i18n="popup.emptyBefore">Open a video on </span><strong>youtube.com</strong><span data-i18n="popup.emptyAfter"> to use the Frame-by-Frame Viewer.</span>
       </p>
+      <button type="button" id="btn-open-youtube" class="btn btn-secondary btn-open-yt">
+        <span data-i18n="popup.openYoutube">Open YouTube</span>
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 17 17 7"></path>
+          <path d="M8 7h9v9"></path>
+        </svg>
+      </button>
+    </section>
+
+    <main id="youtube-panel" class="stage-yt hidden">
+      <section class="hud-screen" aria-label="Timecode HUD">
+        <div class="hud-topbar">
+          <div class="hud-signals">
+            <span id="status-pill" class="status-pill pill-muted">
+              <span class="status-dot"></span>
+              <span id="status-text" data-i18n="popup.status.checking">Checking</span>
+            </span>
+            <span id="hud-play-badge" class="tech-tag hidden">--</span>
+          </div>
+          <div class="hud-specs">
+            <span id="hud-quality" class="tech-tag mono hidden" data-i18n-title="viewer.qualityTitle">--</span>
+            <span id="metric-fps" class="tech-tag tech-tag-fps mono">-- FPS</span>
+          </div>
+        </div>
+
+        <div class="hud-title-wrap">
+          <div id="video-title" class="video-title" data-i18n="popup.videoSearching">Looking for video...</div>
+          <p id="waiting-hint" class="waiting-hint hidden" data-i18n="popup.waitingHint">
+            Open any video (/watch, /shorts, /live) to inspect frames.
+          </p>
+        </div>
+
+        <div class="hud-readout">
+          <div class="timecode-block">
+            <span class="readout-label" data-i18n="popup.metric.timestamp">Timestamp (ts)</span>
+            <div class="timecode-line">
+              <span id="metric-ts" class="timecode-value mono">--:--.---</span>
+              <span id="metric-duration" class="timecode-duration mono"></span>
+            </div>
+          </div>
+          <div class="frame-block">
+            <span class="readout-label" data-i18n="popup.metric.frame">Frame #</span>
+            <span id="metric-frame" class="frame-value mono">--</span>
+          </div>
+        </div>
+
+        <div id="hud-anchor-row" class="hud-anchor-row hidden">
+          <span class="anchor-origin mono">ts₀ <span id="hud-anchor-ts">--:--.---</span></span>
+          <span id="hud-anchor-delta" class="anchor-delta mono">--</span>
+        </div>
+      </section>
+
+      <section class="command-deck">
+        <button type="button" id="btn-toggle-viewer" class="btn btn-primary btn-toggle-viewer">
+          <span class="btn-main-content">
+            <svg class="btn-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2.5" y="4.5" width="19" height="15" rx="2.5"></rect>
+              <path d="M6.5 4.5v15M17.5 4.5v15"></path>
+              <polygon points="10.5,9.2 14.8,12 10.5,14.8" fill="currentColor" stroke="none"></polygon>
+            </svg>
+            <span id="toggle-viewer-label" data-i18n="popup.openViewer">Open Frame Viewer at current ts</span>
+          </span>
+          <span id="toggle-btn-keycaps" class="keycap-group keycap-on-primary"></span>
+        </button>
+
+        <div class="transport-strip">
+          <button type="button" class="btn btn-step mono" data-delta="-5" data-i18n-title="viewer.stepBack5Title">-5f</button>
+          <button type="button" class="btn btn-step mono" data-delta="-1" data-i18n-title="viewer.stepBack1Title">-1f</button>
+          <button type="button" id="btn-play-pause" class="btn btn-transport-play" data-i18n-title="viewer.playPauseTitle" data-i18n-aria-label="viewer.playPauseTitle">
+            <svg id="icon-play" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+              <polygon points="7.5,5.2 18.5,12 7.5,18.8"></polygon>
+            </svg>
+            <svg id="icon-pause" class="hidden" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+              <rect x="6.5" y="5.2" width="4" height="13.6" rx="0.9"></rect>
+              <rect x="13.5" y="5.2" width="4" height="13.6" rx="0.9"></rect>
+            </svg>
+          </button>
+          <button type="button" class="btn btn-step mono" data-delta="1" data-i18n-title="viewer.stepFwd1Title">+1f</button>
+          <button type="button" class="btn btn-step mono" data-delta="5" data-i18n-title="viewer.stepFwd5Title">+5f</button>
+        </div>
+
+        <div class="utility-grid">
+          <button type="button" id="btn-scan-strip" class="btn btn-utility" data-i18n-title="popup.scanStrip">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2.5" y="5" width="19" height="14" rx="2"></rect>
+              <path d="M9 5v14M15 5v14"></path>
+            </svg>
+            <span id="scan-strip-label" data-i18n="popup.scanStripShort">Scan Strip</span>
+          </button>
+
+          <button type="button" id="btn-save-png" class="btn btn-utility" data-i18n-title="viewer.savePngTitle">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v11"></path>
+              <path d="m7.5 9.5 4.5 4.5 4.5-4.5"></path>
+              <path d="M4 17.5v1.5a1.5 1.5 0 0 0 1.5 1.5h13a1.5 1.5 0 0 0 1.5-1.5v-1.5"></path>
+            </svg>
+            <span data-i18n="popup.savePng">Save PNG</span>
+          </button>
+        </div>
+
+        <div id="action-feedback" class="feedback-bar hidden" role="status" aria-live="polite">
+          <span id="feedback-text" class="feedback-text"></span>
+        </div>
+      </section>
     </main>
 
-    <main id="youtube-panel" class="hidden">
-      <section class="card telemetry-card">
-        <div id="video-title" class="video-title" data-i18n="popup.videoSearching">Looking for video...</div>
-        <div class="metrics-grid">
-          <div class="metric">
-            <span class="metric-label" data-i18n="popup.metric.timestamp">Timestamp (ts)</span>
-            <span id="metric-ts" class="metric-value mono">--:--.---</span>
-          </div>
-          <div class="metric">
-            <span class="metric-label" data-i18n="popup.metric.frame">Frame #</span>
-            <span id="metric-frame" class="metric-value mono">--</span>
-          </div>
-          <div class="metric">
-            <span class="metric-label" data-i18n="popup.metric.fps">FPS</span>
-            <span id="metric-fps" class="metric-value mono">--</span>
-          </div>
+    <section class="prefs-section">
+      <div class="section-heading" data-i18n="popup.prefs.title">Quick Shortcut & Preferences</div>
+      <div class="shortcut-recorder-row">
+        <span class="switch-label" data-i18n="popup.shortcut.label">Open / Close shortcut</span>
+        <div class="recorder-controls">
+          <button type="button" id="btn-record-shortcut" class="btn-recorder" data-i18n-title="popup.shortcut.recordTitle">
+            <span id="recorder-keycaps" class="keycap-group"></span>
+          </button>
+          <button type="button" id="btn-reset-shortcut" class="btn-recorder-reset hidden" data-i18n-title="popup.shortcut.resetTitle" data-i18n-aria-label="popup.shortcut.resetTitle">↺</button>
         </div>
-      </section>
+      </div>
+      <label class="switch-row" for="opt-auto-max-quality">
+        <span class="switch-label" data-i18n="popup.opt.autoMaxQuality">Auto-select highest quality when opening viewer</span>
+        <span class="switch-control">
+          <input type="checkbox" id="opt-auto-max-quality" role="switch">
+          <span class="switch-slider" aria-hidden="true"></span>
+        </span>
+      </label>
+      <label class="switch-row" for="opt-auto-scan">
+        <span class="switch-label" data-i18n="popup.opt.autoScan">Auto-scan frame strip (±4f) when opening viewer</span>
+        <span class="switch-control">
+          <input type="checkbox" id="opt-auto-scan" role="switch">
+          <span class="switch-slider" aria-hidden="true"></span>
+        </span>
+      </label>
+    </section>
 
-      <section class="actions">
-        <button id="btn-toggle-viewer" class="btn btn-primary" data-i18n="popup.openViewer">
-          Open Frame Viewer at current ts
-        </button>
-        <div class="step-row">
-          <button class="btn btn-step" data-delta="-5">-5f</button>
-          <button class="btn btn-step" data-delta="-1">-1f</button>
-          <button class="btn btn-step" data-delta="1">+1f</button>
-          <button class="btn btn-step" data-delta="5">+5f</button>
-        </div>
-        <button id="btn-scan-strip" class="btn btn-secondary" data-i18n="popup.scanStrip">
-          Capture frame strip around current ts
-        </button>
-      </section>
+    <details id="shortcuts-drawer" class="shortcuts-drawer">
+      <summary class="shortcuts-summary">
+        <span class="summary-left">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2.5" y="5" width="19" height="14" rx="2.2"></rect>
+            <path d="M6.5 9.5h.01M10 9.5h.01M14 9.5h.01M17.5 9.5h.01M6.5 13.5h.01M17.5 13.5h.01M9.5 13.5h5"></path>
+          </svg>
+          <span data-i18n="popup.shortcuts.title">YouTube Shortcuts</span>
+        </span>
+        <svg class="chevron-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m6 9 6 6 6-6"></path>
+        </svg>
+      </summary>
 
-      <section class="card prefs-card">
-        <label class="toggle-row">
-          <input type="checkbox" id="opt-auto-max-quality">
-          <span data-i18n="popup.opt.autoMaxQuality">Auto-select highest quality when opening viewer</span>
-        </label>
-        <label class="toggle-row" style="margin-top: 6px;">
-          <input type="checkbox" id="opt-auto-scan">
-          <span data-i18n="popup.opt.autoScan">Auto-scan frame strip (±4f) when opening viewer</span>
-        </label>
-      </section>
-
-      <section class="card shortcuts-card">
-        <div class="section-title" data-i18n="popup.shortcuts.title">YouTube Shortcuts</div>
+      <div class="shortcuts-body">
         <div class="shortcut-list">
-          <div><kbd>Alt</kbd>+<kbd>F</kbd> <span data-i18n="popup.shortcuts.toggle">Open / close viewer at ts</span></div>
-          <div><kbd>←</kbd> / <kbd>→</kbd> <span data-i18n="common.or">or</span> <kbd>,</kbd> / <kbd>.</kbd> <span data-i18n="popup.shortcuts.step1">Step back / forward 1 frame</span></div>
-          <div><kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> <span data-i18n="popup.shortcuts.step5">Step back / forward 5 frames</span></div>
-          <div><kbd>A</kbd> <span data-i18n="popup.shortcuts.pinAnchor">Pin ts₀ anchor</span> &nbsp;·&nbsp; <kbd>R</kbd> <span data-i18n="popup.shortcuts.jumpAnchor">Jump to ts₀</span></div>
-          <div><kbd>C</kbd> <span data-i18n="popup.shortcuts.scan">Scan frame strip</span> &nbsp;·&nbsp; <kbd>S</kbd> <span data-i18n="popup.shortcuts.savePng">Save PNG</span></div>
-          <div><kbd>Shift</kbd>+<kbd>Wheel</kbd> <span data-i18n="popup.shortcuts.zoom">(on video) Zoom at cursor</span></div>
-          <div><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>Wheel</kbd> <span data-i18n="popup.shortcuts.rotate">(on video) Rotate around cursor</span></div>
+          <div class="shortcut-row">
+            <span class="shortcut-desc" data-i18n="popup.shortcuts.toggle">Open / close viewer at ts</span>
+            <span id="drawer-toggle-keycaps" class="shortcut-keys"></span>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-desc" data-i18n="popup.shortcuts.step1">Step back / forward 1 frame</span>
+            <span class="shortcut-keys"><kbd>←</kbd><kbd>→</kbd><span class="kbd-sep">/</span><kbd>,</kbd><kbd>.</kbd></span>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-desc" data-i18n="popup.shortcuts.step5">Step back / forward 5 frames</span>
+            <span class="shortcut-keys"><kbd>Shift</kbd><span class="kbd-sep">+</span><kbd>←</kbd><kbd>→</kbd></span>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-desc" data-i18n="popup.shortcuts.playPause">Play / Pause video</span>
+            <span class="shortcut-keys"><kbd>Space</kbd></span>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-desc"><span data-i18n="popup.shortcuts.pinAnchor">Pin ts₀ anchor</span> · <span data-i18n="popup.shortcuts.jumpAnchor">Jump to ts₀</span></span>
+            <span class="shortcut-keys"><kbd>A</kbd><span class="kbd-sep">/</span><kbd>R</kbd></span>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-desc"><span data-i18n="popup.shortcuts.scan">Scan frame strip</span> · <span data-i18n="popup.shortcuts.savePng">Save PNG</span></span>
+            <span class="shortcut-keys"><kbd>C</kbd><span class="kbd-sep">/</span><kbd>S</kbd></span>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-desc" data-i18n="popup.shortcuts.zoom">(on video) Zoom at cursor</span>
+            <span class="shortcut-keys"><kbd>Shift</kbd><span class="kbd-sep">+</span><kbd>Wheel</kbd></span>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-desc" data-i18n="popup.shortcuts.rotate">(on video) Rotate around cursor</span>
+            <span class="shortcut-keys"><kbd>Shift</kbd><span class="kbd-sep">+</span><kbd>Alt</kbd><span class="kbd-sep">+</span><kbd>Wheel</kbd></span>
+          </div>
         </div>
-      </section>
-    </main>
 
-    <footer class="card lang-bar">
-      <label class="lang-label" for="opt-language" data-i18n="lang.label">Language</label>
-      <select id="opt-language" class="lang-select"></select>
-    </footer>
+        <button type="button" id="btn-open-shortcuts" class="btn-link-row">
+          <span data-i18n="popup.shortcuts.customize">Customize browser shortcut</span>
+          <span class="btn-link-meta">
+            <span id="browser-shortcut-keycaps" class="keycap-group"></span>
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 17 17 7"></path>
+              <path d="M8 7h9v9"></path>
+            </svg>
+          </span>
+        </button>
+      </div>
+    </details>
   </div>
+
   <script src="../core/i18n.js"></script>
+  <script src="../core/shortcutConfig.js"></script>
+  <script src="../core/frameMath.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

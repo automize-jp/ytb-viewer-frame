@@ -9,9 +9,9 @@
     "message": "現在のタイムスタンプ (ts) で YouTube 動画を1フレームずつ高精度に確認・分析します。"
   },
   "actionTitle": {
-    "message": "YouTube Frame-by-Frame Viewer (Alt+F)"
+    "message": "YouTube Frame-by-Frame Viewer"
   },
   "commandToggleDesc": {
-    "message": "現在のタイムスタンプで Frame-by-Frame Viewer を開閉"
+    "message": "Frame-by-Frame Viewer を開閉"
   }
 }

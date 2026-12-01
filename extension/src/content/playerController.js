@@ -33,7 +33,7 @@
     return best || preferred.find(Boolean) || null;
   }
 
-  function queryMainBridge(action = 'query', timeoutMs = 180) {
+  function queryMainBridge(action = 'query', timeoutMs = 180, extra = {}) {
     return new Promise((resolve) => {
       const requestId = `ytfb_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       let settled = false;
@@ -62,7 +62,7 @@
       window.addEventListener('ytfb-player-info', onResponse);
       window.dispatchEvent(
         new CustomEvent('ytfb-query-player', {
-          detail: JSON.stringify({ requestId, action }),
+          detail: JSON.stringify({ ...extra, requestId, action }),
         })
       );
     });
@@ -116,6 +116,9 @@
       currentQuality: null,
       bestQuality: null,
       bestQualityLabel: null,
+      availableQualities: [],
+      qualityMode: null,
+      maxPlaybackRate: 2,
     };
 
     let lastMediaTime = null;
@@ -279,6 +282,14 @@
           currentQuality: bridgeInfo.currentQuality || null,
           bestQuality: bridgeInfo.bestQuality || null,
           bestQualityLabel: bridgeInfo.bestQualityLabel || null,
+          availableQualities: Array.isArray(bridgeInfo.availableQualities)
+            ? bridgeInfo.availableQualities
+            : ytMeta.availableQualities || [],
+          qualityMode: videoChanged ? null : ytMeta.qualityMode,
+          maxPlaybackRate:
+            Number.isFinite(bridgeInfo.maxPlaybackRate) && bridgeInfo.maxPlaybackRate > 0
+              ? bridgeInfo.maxPlaybackRate
+              : ytMeta.maxPlaybackRate || 2,
         };
       } else {
         ytMeta.title = document.title.replace(/ - YouTube$/, '');
@@ -288,18 +299,59 @@
       return video;
     }
 
+    async function refreshPausedFrameAfterQualitySwitch() {
+      const v = ensureVideo();
+      if (!v || !v.paused || !Number.isFinite(v.currentTime)) return;
+      await enqueue(async () => {
+        await performSeek(v, v.currentTime);
+        notify();
+      });
+    }
+
     async function ensureHighestQuality() {
       const res = await queryMainBridge('setMaxQuality', 250);
       if (res && res.available) {
         ytMeta.currentQuality = res.currentQuality || ytMeta.currentQuality;
         ytMeta.bestQuality = res.bestQuality || ytMeta.bestQuality;
         ytMeta.bestQualityLabel = res.bestQualityLabel || ytMeta.bestQualityLabel;
+        if (res.bestQuality) {
+          ytMeta.qualityMode = res.bestQuality;
+        }
+        if (Array.isArray(res.availableQualities) && res.availableQualities.length > 0) {
+          ytMeta.availableQualities = res.availableQualities;
+        }
         if (res.resolution) {
           ytMeta.resolution = res.resolution;
           ytMeta.ytFps = FpsDetector.parseFpsFromYouTubeResolution(res.resolution) || ytMeta.ytFps;
         }
         notify();
         if (res.qualitySwitched) {
+          refreshPausedFrameAfterQualitySwitch();
+          setTimeout(() => refreshVideoAndMeta(), 600);
+          setTimeout(() => refreshVideoAndMeta(), 1500);
+        }
+      }
+      return res;
+    }
+
+    async function setVideoQuality(targetQuality) {
+      if (!targetQuality) return null;
+      const res = await queryMainBridge('setQuality', 250, { quality: targetQuality });
+      if (res && res.available) {
+        ytMeta.qualityMode = targetQuality;
+        ytMeta.currentQuality = res.currentQuality || ytMeta.currentQuality;
+        ytMeta.bestQuality = res.bestQuality || ytMeta.bestQuality;
+        ytMeta.bestQualityLabel = res.bestQualityLabel || ytMeta.bestQualityLabel;
+        if (Array.isArray(res.availableQualities) && res.availableQualities.length > 0) {
+          ytMeta.availableQualities = res.availableQualities;
+        }
+        if (res.resolution) {
+          ytMeta.resolution = res.resolution;
+          ytMeta.ytFps = FpsDetector.parseFpsFromYouTubeResolution(res.resolution) || ytMeta.ytFps;
+        }
+        notify();
+        if (res.qualitySwitched) {
+          await refreshPausedFrameAfterQualitySwitch();
           setTimeout(() => refreshVideoAndMeta(), 600);
           setTimeout(() => refreshVideoAndMeta(), 1500);
         }
@@ -423,7 +475,12 @@
     function setPlaybackRate(rate) {
       const v = ensureVideo();
       if (!v || !Number.isFinite(rate) || rate <= 0) return null;
-      v.playbackRate = rate;
+      const maxAllowed = Math.max(2, Number(ytMeta.maxPlaybackRate) || 2);
+      const clampedRate = Math.max(0.1, Math.min(Math.round(rate * 100) / 100, maxAllowed));
+      if (clampedRate >= 0.25) {
+        queryMainBridge('setPlaybackRate', 180, { rate: clampedRate });
+      }
+      v.playbackRate = clampedRate;
       notify();
       return getState();
     }
@@ -681,6 +738,7 @@
     return {
       refreshVideoAndMeta,
       ensureHighestQuality,
+      setVideoQuality,
       getState,
       pauseAtCurrentTs,
       togglePlayPause,

@@ -23,6 +23,15 @@ test('manifest.json is valid MV3 and all referenced assets exist and parse clean
     manifest.background.service_worker,
   ];
 
+  const popupDir = path.dirname(path.join(extDir, manifest.action.default_popup));
+  const popupHtml = fs.readFileSync(path.join(extDir, manifest.action.default_popup), 'utf8');
+  for (const match of popupHtml.matchAll(/(?:src|href)="([^"]+)"/g)) {
+    const ref = match[1];
+    if (/^(?:https?:|data:|chrome:)/i.test(ref)) continue;
+    const resolvedRel = path.relative(extDir, path.resolve(popupDir, ref));
+    assetPaths.push(resolvedRel);
+  }
+
   for (const cs of manifest.content_scripts) {
     assert.ok(Array.isArray(cs.matches) && cs.matches.some((m) => m.includes('youtube.com')));
     for (const jsFile of cs.js || []) {
@@ -59,6 +68,12 @@ test('_locales messages.json covers default_locale, all 5 languages, and every _
       assert.ok(
         messages[key] && typeof messages[key].message === 'string' && messages[key].message.trim().length > 0,
         `Missing or empty message for "${key}" in _locales/${locale}/messages.json`
+      );
+    }
+    if (locale === 'en') {
+      assert.equal(
+        messages.commandToggleDesc.message,
+        'Open/close Frame-by-Frame Viewer'
       );
     }
   }
