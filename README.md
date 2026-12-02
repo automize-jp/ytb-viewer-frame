@@ -1,43 +1,59 @@
-# YouTube Frame-by-Frame Viewer (Chrome Extension)
+# YouTube Frame-by-Frame Viewer
 
-Chrome Extension (Manifest V3) dành cho **youtube.com**, cho phép dừng và xem video từng frame một ngay tại timestamp (`ts`) hiện tại với độ chính xác cao.
+**English** · [Tiếng Việt](i18n/README_vi.md) · [日本語](i18n/README_ja.md) · [简体中文](i18n/README_cn.md) · [한국어](i18n/README_kr.md)
 
-## Tính năng chính
+[![YouTube Frame-by-Frame Viewer — promotional banner](store-assets/promo-marquee.png)](https://chromewebstore.google.com/detail/fhdmkniapgpocdefefieocgmicihmjkc)
 
-- **Mở ngay tại `ts` hiện tại**: Tạm dừng video đúng thời điểm đang xem và mở thanh điều khiển Frame Viewer gắn gọn dưới player (hoặc nổi trên màn hình / trong chế độ toàn màn hình).
-- **Bước từng frame chính xác**: Lùi/tiến `-10f`, `-5f`, `-1f`, `+1f`, `+5f`, `+10f` bằng `requestVideoFrameCallback` để xác nhận frame thực sự đã được giải mã, hạn chế kẹt frame khi bước liên tiếp.
-- **Tự động nhận diện FPS**: Đọc từ `requestVideoFrameCallback` + thông số player (`23.976`, `24`, `25`, `29.97`, `30`, `48`, `50`, `59.94`, `60`, `120`) và cho phép chọn FPS thủ công.
-- **Quét dải frame quanh `ts` (Filmstrip)**: Chụp nhanh các frame lân cận (`±4f`, `±6f`, `±10f`) quanh `ts` hiện tại thành dải thumbnail để so sánh và bấm nhảy thẳng đến từng frame.
-- **Ghim mốc `ts₀` so sánh**: Ghim lại timestamp gốc `ts₀`, theo dõi độ lệch số frame và mili-giây (`+3f / +50.0ms`) và quay về `ts₀` chỉ với 1 phím.
-- **Soi Zoom & Lưu PNG**: Phóng to frame hiện tại (`1x`–`8x`, kéo chuột để pan) hoặc tải trực tiếp frame đang xem về máy dưới dạng ảnh PNG.
-- **Zoom & Xoay quanh vị trí chuột trực tiếp trên video**: Đưa chuột vào vùng video trên YouTube, giữ `Shift + Cuộn chuột` để zoom mượt tại đúng vị trí con trỏ (kéo chuột để pan khi đang zoom), giữ `Shift + Alt + Cuộn chuột` để xoay video quanh vị trí con trỏ.
-- **Tự chuyển độ phân giải cao nhất & ghi nhớ trạng thái mở/đóng**: Khi Frame Viewer đang mở, tự động chọn mức độ phân giải cao nhất khả dụng của video và ghi nhớ trạng thái mở/đóng cho các lần truy cập/chuyển video sau.
-- **Nhảy tới timestamp / frame bất kỳ**: Nhấp vào badge thời gian để nhập `01:23.450` hoặc `#2500`.
+Inspect YouTube videos frame by frame directly in Chrome. Pause at the current timestamp, compare nearby frames, inspect fine details, and export individual frames without leaving the player.
 
-## Cài đặt vào Chrome
+**[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/fhdmkniapgpocdefefieocgmicihmjkc)**
 
-1. Mở Chrome và truy cập `chrome://extensions/`.
-2. Bật **Developer mode** (Chế độ dành cho nhà phát triển) ở góc trên bên phải.
-3. Chọn **Load unpacked** (Tải tiện ích đã giải nén) và trỏ vào thư mục `extension/` trong dự án này.
-4. Mở một video bất kỳ trên `https://www.youtube.com`, bấm nút **Xem Frame tại ts hiện tại** ngay bên dưới video (hoặc nút trên thanh điều khiển player / nhấn **`Alt + F`**).
+## Features
 
-## Phím tắt & Thao tác
+- **Frame stepping:** move backward or forward by 1, 5 or 10 frames, using `requestVideoFrameCallback` to help verify decoded frames.
+- **FPS detection:** automatic detection with manual FPS selection when needed.
+- **Filmstrip:** scan ±4, ±6 or ±10 frames around the current timestamp and click thumbnails to jump to a frame.
+- **Timestamp analysis:** pin a reference timestamp (ts₀), compare frame and millisecond offsets, and jump to a timestamp (`01:23.450`) or frame number (`#2500`).
+- **Zoom and rotation:** inspect details with a zoom loupe (1×, 2×, 4×, 8× presets), pan, or zoom and rotate the video around the cursor.
+- **PNG export:** save the currently displayed frame locally.
+- **Player controls:** docked or floating viewer, fullscreen support, playback speed and video quality selection, and remembered viewer state.
+- **Customizable shortcut and multilingual interface:** English, Vietnamese, Japanese, Simplified Chinese and Korean.
 
-| Thao tác | Chức năng |
+## Getting started
+
+1. Install the extension from the Chrome Web Store.
+2. Open a YouTube video.
+3. Click the Frame Viewer control or press `Alt + Shift + F` (`Option + Shift + F` on macOS) to open the viewer at the current timestamp.
+4. Use the frame controls or keyboard shortcuts to inspect the video.
+
+## Keyboard shortcuts
+
+| Shortcut | Action |
 | --- | --- |
-| `Alt + F` (hoặc `Alt + Shift + F`) | Mở / đóng Frame Viewer tại `ts` hiện tại |
-| `←` / `→` hoặc `,` / `.` | Lùi / tiến 1 frame |
-| `Shift + ←` / `Shift + →` | Lùi / tiến 5 frames |
-| `Shift + Wheel` (chuột trong video) | Zoom vào/ra đúng tại vị trí con trỏ chuột (kéo chuột để di chuyển vùng xem khi đã zoom) |
-| `Shift + Alt + Wheel` (chuột trong video) | Xoay video quanh đúng vị trí con trỏ chuột |
-| `Space` | Phát / Tạm dừng video |
-| `A` / `R` | Ghim mốc `ts₀` / Quay về `ts₀` |
-| `C` | Quét dải frame quanh `ts` hiện tại |
-| `S` | Lưu frame hiện tại ra file PNG |
-| `Esc` | Đóng Frame Viewer |
+| `Alt + Shift + F` / `Option + Shift + F` (macOS) | Open / close the viewer (customizable) |
+| `←` / `→` / `,` / `.` | Step backward / forward 1 frame |
+| `Shift + ←` / `Shift + →` | Step backward / forward 5 frames |
+| `Space` | Play / pause |
+| `A` / `R` | Pin ts₀ / return to ts₀ |
+| `C` / `S` | Scan filmstrip / save PNG |
+| `Shift + Wheel` | Zoom around the cursor |
+| `Shift + Alt + Wheel` | Rotate around the cursor |
+| `Esc` | Close the viewer |
 
-## Chạy kiểm thử
+## Development
+
+To load the source locally:
+
+1. Clone or download this repository.
+2. Open `chrome://extensions/` and enable **Developer mode**.
+3. Click **Load unpacked** and select the `extension/` directory.
+
+Run the automated tests:
 
 ```bash
 npm test
 ```
+
+## Privacy and limitations
+
+The extension processes video frames in the browser and saves exported PNGs locally. Frame accuracy and availability depend on the video, browser, and YouTube player; DRM-protected or otherwise restricted content may not be accessible. This is an independent extension by Automize, not affiliated with or endorsed by Google or YouTube. Respect copyright and applicable terms when using exported frames.
