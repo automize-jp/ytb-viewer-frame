@@ -19,6 +19,38 @@ Inspect YouTube videos frame by frame directly in Chrome. Pause at the current t
 - **Player controls:** docked or floating viewer, fullscreen support, playback speed and video quality selection, and remembered viewer state.
 - **Customizable shortcut and multilingual interface:** English, Vietnamese, Japanese, Simplified Chinese and Korean.
 
+## Feature walkthrough
+
+### 1. Frame-by-frame playback
+
+Pause at the current timestamp and use the docked controls to step by ±1, ±5 or ±10 frames. Adjust FPS, playback speed and video quality without leaving YouTube.
+
+![Frame-by-frame playback](store-assets/screenshots/01-frame-viewer.png)
+
+### 2. Filmstrip preview
+
+Choose a scan radius (±4, ±6 or ±10 frames) and select Scan Strip. Compare nearby thumbnails and click a frame to jump directly to it.
+
+![Filmstrip preview](store-assets/screenshots/02-filmstrip.png)
+
+### 3. Zoom and rotation
+
+Use Shift + mouse wheel to zoom around the cursor and Shift + Alt + mouse wheel to rotate. Drag the zoomed video to pan, or use the zoom loupe to inspect fine details.
+
+![Zoom and rotation](store-assets/screenshots/03-zoom-rotate.png)
+
+### 4. Timestamp and frame analysis
+
+Pin a reference timestamp (ts₀), then step through the video to compare offsets in frames and milliseconds. Click the timestamp display to jump to a specific time or frame number; use Save PNG to export the current frame.
+
+![Timestamp and frame analysis](store-assets/screenshots/04-frame-analysis.png)
+
+### 5. Settings and shortcuts
+
+Open the extension popup to configure the viewer and its toggle shortcut, select the interface language, and review available keyboard shortcuts.
+
+![Settings and shortcuts](store-assets/screenshots/05-settings.png)
+
 ## Getting started
 
 1. Install the extension from the Chrome Web Store.

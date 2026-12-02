@@ -19,6 +19,38 @@ Xem và phân tích video YouTube theo từng khung hình ngay trong Chrome. T�
 - **Điều khiển trình phát:** thanh viewer gắn dưới video hoặc nổi, hỗ trợ toàn màn hình, chọn tốc độ phát và chất lượng video, ghi nhớ trạng thái viewer.
 - **Phím tắt tùy chỉnh và giao diện đa ngôn ngữ:** tiếng Anh, Việt, Nhật, Trung giản thể và Hàn.
 
+## Minh họa tính năng
+
+### 1. Phát video theo từng khung hình
+
+Tạm dừng tại timestamp hiện tại và dùng thanh điều khiển để lùi hoặc tiến ±1, ±5 hoặc ±10 frame. Điều chỉnh FPS, tốc độ phát và chất lượng video ngay trên YouTube.
+
+![Phát video theo từng khung hình](../store-assets/screenshots/01-frame-viewer.png)
+
+### 2. Xem trước bằng Filmstrip
+
+Chọn phạm vi quét (±4, ±6 hoặc ±10 frame) rồi bấm Scan Strip. So sánh thumbnail lân cận và bấm vào frame để nhảy trực tiếp đến vị trí tương ứng.
+
+![Xem trước bằng Filmstrip](../store-assets/screenshots/02-filmstrip.png)
+
+### 3. Zoom và xoay video
+
+Dùng Shift + cuộn chuột để zoom quanh con trỏ và Shift + Alt + cuộn chuột để xoay. Kéo video đã zoom để di chuyển vùng xem hoặc dùng kính phóng đại để soi chi tiết.
+
+![Zoom và xoay video](../store-assets/screenshots/03-zoom-rotate.png)
+
+### 4. Phân tích timestamp và frame
+
+Ghim mốc tham chiếu (ts₀), sau đó di chuyển từng frame để so sánh độ lệch theo frame và mili giây. Bấm timestamp để nhảy đến thời điểm hoặc số frame cụ thể; dùng Save PNG để xuất frame hiện tại.
+
+![Phân tích timestamp và frame](../store-assets/screenshots/04-frame-analysis.png)
+
+### 5. Cài đặt và phím tắt
+
+Mở popup extension để cấu hình viewer, tùy chỉnh phím tắt mở/đóng, chọn ngôn ngữ giao diện và xem danh sách phím tắt.
+
+![Cài đặt và phím tắt](../store-assets/screenshots/05-settings.png)
+
 ## Bắt đầu sử dụng
 
 1. Cài extension từ Chrome Web Store.
