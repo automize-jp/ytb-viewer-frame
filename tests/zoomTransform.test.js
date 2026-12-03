@@ -10,9 +10,13 @@ function mapLocalPointToScreen(localX, localY, centerX, centerY, state) {
   const sin = Math.sin(rad);
   const sx = state.scale * localX;
   const sy = state.scale * localY;
+  const rx = sx * cos - sy * sin;
+  const ry = sx * sin + sy * cos;
+  const fx = state.flipX ? -1 : 1;
+  const fy = state.flipY ? -1 : 1;
   return {
-    x: centerX + state.tx + (sx * cos - sy * sin),
-    y: centerY + state.ty + (sx * sin + sy * cos),
+    x: centerX + state.tx + fx * rx,
+    y: centerY + state.ty + fy * ry,
   };
 }
 
@@ -126,6 +130,139 @@ test('applyRotationDelta wraps cleanly and keeps pivot point under cursor statio
 
 test('toCssTransform returns empty string for identity and valid CSS transform otherwise', () => {
   assert.equal(ZoomTransform.toCssTransform(ZoomTransform.createDefaultState()), '');
-  const css = ZoomTransform.toCssTransform({ scale: 2, tx: 10.5, ty: -4, rotationDeg: 90 });
+  const css = ZoomTransform.toCssTransform({
+    scale: 2,
+    tx: 10.5,
+    ty: -4,
+    rotationDeg: 90,
+    flipX: false,
+    flipY: false,
+  });
   assert.equal(css, 'translate(10.50px, -4.00px) rotate(90deg) scale(2.0000)');
+});
+
+test('toggleFlip flips horizontally/vertically, preserves flip across zoom/rotate, and formats CSS/summary', () => {
+  let st = ZoomTransform.createDefaultState();
+  assert.equal(ZoomTransform.isIdentityTransform(st), true);
+
+  st = ZoomTransform.toggleFlip(st, 'x');
+  assert.equal(st.flipX, true);
+  assert.equal(st.flipY, false);
+  assert.equal(ZoomTransform.isIdentityTransform(st), false);
+  assert.equal(
+    ZoomTransform.toCssTransform(st),
+    'translate(0.00px, 0.00px) scale(-1, 1) rotate(0deg) scale(1.0000)'
+  );
+  assert.equal(ZoomTransform.formatTransformSummary(st), 'Flip H');
+
+  // Zoom in and zoom all the way out: flip state must be preserved
+  st = ZoomTransform.applyZoomAtPoint(st, {
+    delta: -120,
+    pointerX: 700,
+    pointerY: 300,
+    rectCenterX: 640,
+    rectCenterY: 360,
+  });
+  assert.ok(st.scale > 1);
+  assert.equal(st.flipX, true);
+  assert.match(ZoomTransform.formatTransformSummary(st), /x · Flip H$/);
+
+  st = ZoomTransform.applyZoomAtPoint(
+    { ...st, scale: 1.05, tx: 50, ty: -30 },
+    {
+      delta: 120,
+      pointerX: 640,
+      pointerY: 360,
+      rectCenterX: 640,
+      rectCenterY: 360,
+    }
+  );
+  assert.equal(st.scale, 1);
+  assert.equal(st.tx, 0);
+  assert.equal(st.ty, 0);
+  assert.equal(st.flipX, true);
+
+  // Flip vertical too -> outer scale(-1, -1)
+  st = ZoomTransform.toggleFlip(st, 'y');
+  assert.equal(st.flipY, true);
+  assert.equal(
+    ZoomTransform.toCssTransform(st),
+    'translate(0.00px, 0.00px) scale(-1, -1) rotate(0deg) scale(1.0000)'
+  );
+  assert.equal(ZoomTransform.formatTransformSummary(st), 'Flip H · Flip V');
+
+  // Toggling both back returns to identity
+  st = ZoomTransform.toggleFlip(ZoomTransform.toggleFlip(st, 'x'), 'y');
+  assert.equal(ZoomTransform.isIdentityTransform(st), true);
+  assert.equal(ZoomTransform.toCssTransform(st), '');
+});
+
+test('screen-space flip mirrors around viewport center when rotated/panned and preserves cursor pivot on subsequent rotate/zoom', () => {
+  const center = { x: 640, y: 360 };
+  const localPoint = { x: 110, y: -45 };
+  const initialState = {
+    scale: 2,
+    tx: 45,
+    ty: -30,
+    rotationDeg: 35,
+    flipX: false,
+    flipY: false,
+  };
+
+  const before = mapLocalPointToScreen(localPoint.x, localPoint.y, center.x, center.y, initialState);
+
+  // Flip H mirrors around viewport center and keeps rotationDeg unchanged
+  const flippedH = ZoomTransform.toggleFlip(initialState, 'x');
+  assert.equal(flippedH.rotationDeg, 35);
+  assert.equal(flippedH.tx, -45);
+  assert.equal(flippedH.ty, -30);
+  const afterH = mapLocalPointToScreen(localPoint.x, localPoint.y, center.x, center.y, flippedH);
+  assert.ok(Math.abs((afterH.x - center.x) + (before.x - center.x)) < 1e-6);
+  assert.ok(Math.abs(afterH.y - before.y) < 1e-6);
+
+  // Flip V on top mirrors vertically around viewport center too
+  const flippedHV = ZoomTransform.toggleFlip(flippedH, 'y');
+  assert.equal(flippedHV.tx, -45);
+  assert.equal(flippedHV.ty, 30);
+  const afterHV = mapLocalPointToScreen(localPoint.x, localPoint.y, center.x, center.y, flippedHV);
+  assert.ok(Math.abs((afterHV.x - center.x) + (before.x - center.x)) < 1e-6);
+  assert.ok(Math.abs((afterHV.y - center.y) + (before.y - center.y)) < 1e-6);
+
+  // Subsequent rotation while single-flipped rotates clockwise on screen and keeps pointer fixed
+  const pointer = mapLocalPointToScreen(localPoint.x, localPoint.y, center.x, center.y, flippedH);
+  const rotatedAfterFlip = ZoomTransform.applyRotationDelta(flippedH, 100, {
+    pointerX: pointer.x,
+    pointerY: pointer.y,
+    rectCenterX: center.x + flippedH.tx,
+    rectCenterY: center.y + flippedH.ty,
+  });
+  // Parity -1 compensates rotationDeg by -5 so effective screen rotation advances +5 deg clockwise
+  assert.equal(rotatedAfterFlip.rotationDeg, 30);
+  const afterRotate = mapLocalPointToScreen(
+    localPoint.x,
+    localPoint.y,
+    center.x,
+    center.y,
+    rotatedAfterFlip
+  );
+  assert.ok(Math.abs(afterRotate.x - pointer.x) < 1e-6);
+  assert.ok(Math.abs(afterRotate.y - pointer.y) < 1e-6);
+
+  // Subsequent zoom while single-flipped also keeps pointer fixed
+  const zoomedAfterFlip = ZoomTransform.applyZoomAtPoint(rotatedAfterFlip, {
+    delta: -120,
+    pointerX: pointer.x,
+    pointerY: pointer.y,
+    rectCenterX: center.x + rotatedAfterFlip.tx,
+    rectCenterY: center.y + rotatedAfterFlip.ty,
+  });
+  const afterZoom = mapLocalPointToScreen(
+    localPoint.x,
+    localPoint.y,
+    center.x,
+    center.y,
+    zoomedAfterFlip
+  );
+  assert.ok(Math.abs(afterZoom.x - pointer.x) < 1e-6);
+  assert.ok(Math.abs(afterZoom.y - pointer.y) < 1e-6);
 });

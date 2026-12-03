@@ -671,6 +671,53 @@
       color: #fef3c7;
     }
 
+    .flip-group {
+      display: inline-flex;
+      align-items: center;
+      height: 30px;
+      background: #08090c;
+      border: 1px solid #232734;
+      border-radius: 7px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .flip-btn {
+      appearance: none;
+      width: 26px;
+      height: 24px;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      background: transparent;
+      color: #cbd2df;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .flip-btn:hover {
+      background: #191c26;
+      color: #f4f6fa;
+    }
+
+    .flip-btn:focus-visible {
+      outline: 2px solid #38bdf8;
+      outline-offset: -1px;
+    }
+
+    .flip-btn.btn-active {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #7dd3fc;
+    }
+
+    .flip-btn.btn-active:hover {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: #38bdf8;
+      color: #bae6fd;
+    }
+
     /* Status Banner */
     .status-banner {
       background: rgba(239, 68, 68, 0.12);
@@ -1187,6 +1234,23 @@
           <div class="cluster">
             <button type="button" id="btn-reset-video-transform" class="btn btn-transform-reset mono hidden" data-i18n-title="viewer.resetTransformTitle">1x · 0°</button>
 
+            <div class="flip-group" role="group">
+              <button type="button" id="btn-flip-h" class="flip-btn" aria-pressed="false" data-i18n-title="viewer.flipHTitle" data-i18n-aria-label="viewer.flipHTitle">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 4v16"></path>
+                  <polygon points="9,7.5 4,12 9,16.5"></polygon>
+                  <polygon points="15,7.5 20,12 15,16.5" fill="currentColor"></polygon>
+                </svg>
+              </button>
+              <button type="button" id="btn-flip-v" class="flip-btn" aria-pressed="false" data-i18n-title="viewer.flipVTitle" data-i18n-aria-label="viewer.flipVTitle">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 12h16"></path>
+                  <polygon points="7.5,9 12,4 16.5,9"></polygon>
+                  <polygon points="7.5,15 12,20 16.5,15" fill="currentColor"></polygon>
+                </svg>
+              </button>
+            </div>
+
             <button type="button" id="btn-zoom" class="btn" data-i18n-title="viewer.zoomBtnTitle">
               <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="7"></circle>
@@ -1304,6 +1368,10 @@
               <span class="shortcut-keys"><kbd>C</kbd><span class="kbd-sep">/</span><kbd>S</kbd></span>
             </div>
             <div class="shortcut-row">
+              <span class="shortcut-desc"><span data-i18n="popup.shortcuts.flipH">Flip horizontal</span> · <span data-i18n="popup.shortcuts.flipV">Flip vertical</span></span>
+              <span class="shortcut-keys"><kbd>H</kbd><span class="kbd-sep">/</span><kbd>V</kbd></span>
+            </div>
+            <div class="shortcut-row">
               <span class="shortcut-desc" data-i18n="popup.shortcuts.zoom">(on video) Zoom at cursor</span>
               <span class="shortcut-keys"><kbd>Shift</kbd><span class="kbd-sep">+</span><kbd>Wheel</kbd></span>
             </div>
@@ -1352,6 +1420,8 @@
       els.speedSelect = shadow.getElementById('speed-select');
       els.btnSpeedUp = shadow.getElementById('btn-speed-up');
       els.btnZoom = shadow.getElementById('btn-zoom');
+      els.btnFlipH = shadow.getElementById('btn-flip-h');
+      els.btnFlipV = shadow.getElementById('btn-flip-v');
       els.btnResetVideoTransform = shadow.getElementById('btn-reset-video-transform');
       els.btnSavePng = shadow.getElementById('btn-save-png');
       els.radiusSelect = shadow.getElementById('radius-select');
@@ -1565,6 +1635,18 @@
       els.btnResetVideoTransform.addEventListener('click', () => {
         if (transformController) {
           transformController.reset();
+        }
+      });
+
+      els.btnFlipH.addEventListener('click', () => {
+        if (transformController && typeof transformController.toggleFlipX === 'function') {
+          transformController.toggleFlipX();
+        }
+      });
+
+      els.btnFlipV.addEventListener('click', () => {
+        if (transformController && typeof transformController.toggleFlipY === 'function') {
+          transformController.toggleFlipY();
         }
       });
 
@@ -2002,16 +2084,44 @@
       renderVideoTransformStatus();
     }
 
+    function formatTransformSummaryFallback(tr) {
+      if (root.YTZoomTransform && typeof root.YTZoomTransform.formatTransformSummary === 'function') {
+        return root.YTZoomTransform.formatTransformSummary(tr, { panLabel: t('transform.pan') });
+      }
+      const parts = [];
+      if (Math.abs(tr.scale - 1) >= 0.005) {
+        parts.push(`${tr.scale.toFixed(2)}x`);
+      }
+      if (Math.abs(tr.rotationDeg) >= 0.05) {
+        const sign = tr.rotationDeg > 0 ? '+' : '';
+        parts.push(`${sign}${tr.rotationDeg}°`);
+      }
+      if (tr.flipX) parts.push('Flip H');
+      if (tr.flipY) parts.push('Flip V');
+      if (!parts.length) parts.push(t('transform.pan'));
+      return parts.join(' · ');
+    }
+
     function renderVideoTransformStatus() {
-      if (!els.btnResetVideoTransform || !transformController) return;
+      if (!transformController) return;
       const tr = transformController.getState();
+      if (els.btnFlipH) {
+        const activeX = Boolean(tr.flipX);
+        els.btnFlipH.classList.toggle('btn-active', activeX);
+        els.btnFlipH.setAttribute('aria-pressed', String(activeX));
+      }
+      if (els.btnFlipV) {
+        const activeY = Boolean(tr.flipY);
+        els.btnFlipV.classList.toggle('btn-active', activeY);
+        els.btnFlipV.setAttribute('aria-pressed', String(activeY));
+      }
+      if (!els.btnResetVideoTransform) return;
       if (tr.isIdentity) {
         els.btnResetVideoTransform.classList.add('hidden');
         return;
       }
       els.btnResetVideoTransform.classList.remove('hidden');
-      const sign = tr.rotationDeg > 0 ? '+' : '';
-      els.btnResetVideoTransform.textContent = `${t('transform.reset')} ${tr.scale.toFixed(2)}x · ${sign}${tr.rotationDeg}°`;
+      els.btnResetVideoTransform.textContent = `${t('transform.reset')} ${formatTransformSummaryFallback(tr)}`;
     }
 
     function notifyVisibility(meta = {}) {

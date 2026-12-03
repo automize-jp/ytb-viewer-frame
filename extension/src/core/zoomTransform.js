@@ -16,6 +16,8 @@
       tx: 0,
       ty: 0,
       rotationDeg: 0,
+      flipX: false,
+      flipY: false,
     };
   }
 
@@ -77,6 +79,8 @@
         tx: 0,
         ty: 0,
         rotationDeg: current.rotationDeg,
+        flipX: Boolean(current.flipX),
+        flipY: Boolean(current.flipY),
       };
     }
 
@@ -85,10 +89,13 @@
     const dy = (Number.isFinite(pointerY) ? pointerY : rectCenterY) - rectCenterY;
 
     return {
+      ...current,
       scale: nextScale,
       tx: current.tx + (1 - ratio) * dx,
       ty: current.ty + (1 - ratio) * dy,
       rotationDeg: current.rotationDeg,
+      flipX: Boolean(current.flipX),
+      flipY: Boolean(current.flipY),
     };
   }
 
@@ -99,7 +106,8 @@
     const clampedDelta = Math.max(-240, Math.min(240, delta));
     // ~5 degrees per standard 100px mouse wheel notch; proportional for smooth trackpads
     const stepDeg = clampedDelta * 0.05;
-    const nextRotationDeg = normalizeRotationDeg(current.rotationDeg + stepDeg);
+    const parity = Boolean(current.flipX) !== Boolean(current.flipY) ? -1 : 1;
+    const nextRotationDeg = normalizeRotationDeg(current.rotationDeg + parity * stepDeg);
 
     if (
       !pivot ||
@@ -114,7 +122,7 @@
       };
     }
 
-    const actualDeltaRad = ((nextRotationDeg - current.rotationDeg) * Math.PI) / 180;
+    const actualDeltaRad = (parity * (nextRotationDeg - current.rotationDeg) * Math.PI) / 180;
     const cos = Math.cos(actualDeltaRad);
     const sin = Math.sin(actualDeltaRad);
     const dx = pivot.pointerX - pivot.rectCenterX;
@@ -148,13 +156,38 @@
     };
   }
 
+  function toggleFlip(state, axis) {
+    const current = state || createDefaultState();
+    const flipX = Boolean(current.flipX);
+    const flipY = Boolean(current.flipY);
+    if (axis === 'x') {
+      return {
+        ...current,
+        tx: current.tx ? -current.tx : 0,
+        flipX: !flipX,
+        flipY,
+      };
+    }
+    if (axis === 'y') {
+      return {
+        ...current,
+        ty: current.ty ? -current.ty : 0,
+        flipX,
+        flipY: !flipY,
+      };
+    }
+    return { ...current, flipX, flipY };
+  }
+
   function isIdentityTransform(state) {
     if (!state) return true;
     return (
       Math.abs(state.scale - 1) < 0.001 &&
       Math.abs(state.tx) < 0.25 &&
       Math.abs(state.ty) < 0.25 &&
-      Math.abs(state.rotationDeg) < 0.05
+      Math.abs(state.rotationDeg) < 0.05 &&
+      !state.flipX &&
+      !state.flipY
     );
   }
 
@@ -162,7 +195,28 @@
     if (!state || isIdentityTransform(state)) {
       return '';
     }
-    return `translate(${state.tx.toFixed(2)}px, ${state.ty.toFixed(2)}px) rotate(${state.rotationDeg}deg) scale(${state.scale.toFixed(4)})`;
+    const flipX = Boolean(state.flipX);
+    const flipY = Boolean(state.flipY);
+    const flipPart = flipX || flipY ? `scale(${flipX ? -1 : 1}, ${flipY ? -1 : 1}) ` : '';
+    return `translate(${state.tx.toFixed(2)}px, ${state.ty.toFixed(2)}px) ${flipPart}rotate(${state.rotationDeg}deg) scale(${state.scale.toFixed(4)})`;
+  }
+
+  function formatTransformSummary(state, { panLabel = 'Pan' } = {}) {
+    if (!state || isIdentityTransform(state)) return '';
+    const parts = [];
+    if (Math.abs(state.scale - 1) >= 0.005) {
+      parts.push(`${state.scale.toFixed(2)}x`);
+    }
+    if (Math.abs(state.rotationDeg) >= 0.05) {
+      const sign = state.rotationDeg > 0 ? '+' : '';
+      parts.push(`${sign}${state.rotationDeg}°`);
+    }
+    if (state.flipX) parts.push('Flip H');
+    if (state.flipY) parts.push('Flip V');
+    if (!parts.length) {
+      parts.push(panLabel);
+    }
+    return parts.join(' · ');
   }
 
   return {
@@ -174,7 +228,9 @@
     applyZoomAtPoint,
     applyRotationDelta,
     applyPanDelta,
+    toggleFlip,
     isIdentityTransform,
     toCssTransform,
+    formatTransformSummary,
   };
 });

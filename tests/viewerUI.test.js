@@ -397,10 +397,43 @@ test('redesigned Frame Viewer enforces single accent button, [?] shortcut drawer
       };
     },
   };
+  let transformSub = null;
+  const transformState = { scale: 1, tx: 0, ty: 0, rotationDeg: 0, flipX: false, flipY: false };
+  const getTransformSnapshot = () => ({
+    ...transformState,
+    isIdentity:
+      Math.abs(transformState.scale - 1) < 0.001 &&
+      Math.abs(transformState.tx) < 0.25 &&
+      Math.abs(transformState.ty) < 0.25 &&
+      Math.abs(transformState.rotationDeg) < 0.05 &&
+      !transformState.flipX &&
+      !transformState.flipY,
+  });
   const transformController = {
-    getState: () => ({ scale: 1, tx: 0, ty: 0, rotationDeg: 0, isIdentity: true }),
-    subscribe: () => () => {},
-    reset() {},
+    getState: getTransformSnapshot,
+    subscribe(cb) {
+      transformSub = cb;
+      return () => {
+        transformSub = null;
+      };
+    },
+    toggleFlipX() {
+      transformState.flipX = !transformState.flipX;
+      if (transformSub) transformSub(getTransformSnapshot());
+    },
+    toggleFlipY() {
+      transformState.flipY = !transformState.flipY;
+      if (transformSub) transformSub(getTransformSnapshot());
+    },
+    reset() {
+      transformState.scale = 1;
+      transformState.tx = 0;
+      transformState.ty = 0;
+      transformState.rotationDeg = 0;
+      transformState.flipX = false;
+      transformState.flipY = false;
+      if (transformSub) transformSub(getTransformSnapshot());
+    },
   };
 
   const visibilitySnapshots = [];
@@ -481,7 +514,7 @@ test('redesigned Frame Viewer enforces single accent button, [?] shortcut drawer
   await toggleHintsBtn.dispatch('click');
   assert.equal(shortcutsModal.classList.contains('hidden'), false);
   const shortcutRows = shortcutsModal.querySelectorAll('.shortcut-row');
-  assert.equal(shortcutRows.length, 9);
+  assert.equal(shortcutRows.length, 10);
 
   const toggleCaps = shadow
     .getElementById('hint-toggle-keycaps')
@@ -526,4 +559,30 @@ test('redesigned Frame Viewer enforces single accent button, [?] shortcut drawer
   await shadow.getElementById('drag-grip').dispatch('dblclick');
   assert.equal(host.style.left, '');
   assert.equal(host.style.top, '');
+
+  // 7. Flip H / V buttons toggle active state, update Reset transform button, and reset cleanly
+  const flipHBtn = shadow.getElementById('btn-flip-h');
+  const flipVBtn = shadow.getElementById('btn-flip-v');
+  const resetTransformBtn = shadow.getElementById('btn-reset-video-transform');
+
+  assert.equal(flipHBtn.classList.contains('btn-active'), false);
+  assert.equal(flipVBtn.classList.contains('btn-active'), false);
+  assert.equal(resetTransformBtn.classList.contains('hidden'), true);
+
+  await flipHBtn.dispatch('click');
+  assert.equal(flipHBtn.classList.contains('btn-active'), true);
+  assert.equal(flipHBtn.getAttribute('aria-pressed'), 'true');
+  assert.equal(resetTransformBtn.classList.contains('hidden'), false);
+  assert.equal(resetTransformBtn.textContent, 'Reset Flip H');
+
+  await flipVBtn.dispatch('click');
+  assert.equal(flipVBtn.classList.contains('btn-active'), true);
+  assert.equal(flipVBtn.getAttribute('aria-pressed'), 'true');
+  assert.equal(resetTransformBtn.textContent, 'Reset Flip H · Flip V');
+
+  await resetTransformBtn.dispatch('click');
+  assert.equal(flipHBtn.classList.contains('btn-active'), false);
+  assert.equal(flipVBtn.classList.contains('btn-active'), false);
+  assert.equal(flipHBtn.getAttribute('aria-pressed'), 'false');
+  assert.equal(resetTransformBtn.classList.contains('hidden'), true);
 });

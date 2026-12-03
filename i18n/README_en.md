@@ -14,7 +14,7 @@ Inspect YouTube videos frame by frame directly in Chrome. Pause at the current t
 - **FPS detection:** automatic detection with manual FPS selection when needed.
 - **Filmstrip:** scan ±4, ±6 or ±10 frames around the current timestamp and click thumbnails to jump to a frame.
 - **Timestamp analysis:** pin a reference timestamp (ts₀), compare frame and millisecond offsets, and jump to a timestamp (`01:23.450`) or frame number (`#2500`).
-- **Zoom and rotation:** inspect details with a zoom loupe (1×, 2×, 4×, 8× presets), pan, or zoom and rotate the video around the cursor.
+- **Zoom, rotation, and flip:** inspect details with a zoom loupe (1×, 2×, 4×, 8× presets), pan, zoom and rotate the video around the cursor, or flip the video horizontally and vertically.
 - **PNG export:** save the currently displayed frame locally.
 - **Player controls:** docked or floating viewer, fullscreen support, playback speed and video quality selection, and remembered viewer state.
 - **Customizable shortcut and multilingual interface:** English, Vietnamese, Japanese, Simplified Chinese and Korean.
@@ -33,9 +33,9 @@ Choose a scan radius (±4, ±6 or ±10 frames) and select Scan Strip. Compare ne
 
 ![Filmstrip preview](../store-assets/screenshots/02-filmstrip.png)
 
-### 3. Zoom and rotation
+### 3. Zoom, rotation, and flip
 
-Use Shift + mouse wheel to zoom around the cursor and Shift + Alt + mouse wheel to rotate. Drag the zoomed video to pan, or use the zoom loupe to inspect fine details.
+Use Shift + mouse wheel to zoom around the cursor and Shift + Alt + mouse wheel to rotate. Drag the zoomed video to pan, toggle horizontal/vertical flip from the viewer toolbar (or `H` / `V`), or use the zoom loupe to inspect fine details.
 
 ![Zoom and rotation](../store-assets/screenshots/03-zoom-rotate.png)
 
@@ -68,6 +68,7 @@ Open the extension popup to configure the viewer and its toggle shortcut, select
 | `Space` | Play / pause |
 | `A` / `R` | Pin ts₀ / return to ts₀ |
 | `C` / `S` | Scan filmstrip / save PNG |
+| `H` / `V` | Flip video horizontally / vertically |
 | `Shift + Wheel` | Zoom around the cursor |
 | `Shift + Alt + Wheel` | Rotate around the cursor |
 | `Esc` | Close the viewer |

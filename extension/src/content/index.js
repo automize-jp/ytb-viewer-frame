@@ -533,6 +533,20 @@
       return;
     }
 
+    if (noMod && !e.shiftKey && e.code === 'KeyH') {
+      e.preventDefault();
+      e.stopPropagation();
+      transformController.toggleFlipX();
+      return;
+    }
+
+    if (noMod && !e.shiftKey && e.code === 'KeyV') {
+      e.preventDefault();
+      e.stopPropagation();
+      transformController.toggleFlipY();
+      return;
+    }
+
     if (noMod && e.code === 'KeyS') {
       e.preventDefault();
       e.stopPropagation();

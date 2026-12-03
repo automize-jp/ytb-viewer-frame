@@ -14,7 +14,7 @@ Xem và phân tích video YouTube theo từng khung hình ngay trong Chrome. T�
 - **Nhận diện FPS:** tự động nhận diện và cho phép chọn FPS thủ công khi cần.
 - **Filmstrip:** quét ±4, ±6 hoặc ±10 frame quanh timestamp hiện tại và bấm thumbnail để nhảy đến frame tương ứng.
 - **Phân tích timestamp:** ghim mốc tham chiếu (ts₀), so sánh độ lệch theo frame và mili giây, nhảy đến timestamp (`01:23.450`) hoặc số frame (`#2500`).
-- **Zoom và xoay:** soi chi tiết bằng kính phóng đại (các mức 1×, 2×, 4×, 8×), kéo để di chuyển, hoặc zoom và xoay video quanh con trỏ.
+- **Zoom, xoay và lật:** soi chi tiết bằng kính phóng đại (các mức 1×, 2×, 4×, 8×), kéo để di chuyển, zoom và xoay video quanh con trỏ, hoặc lật ngang / lật dọc video theo khung nhìn hiện tại.
 - **Xuất PNG:** lưu khung hình đang hiển thị về thiết bị.
 - **Điều khiển trình phát:** thanh viewer gắn dưới video hoặc nổi, hỗ trợ toàn màn hình, chọn tốc độ phát và chất lượng video, ghi nhớ trạng thái viewer.
 - **Phím tắt tùy chỉnh và giao diện đa ngôn ngữ:** tiếng Anh, Việt, Nhật, Trung giản thể và Hàn.
@@ -33,9 +33,9 @@ Chọn phạm vi quét (±4, ±6 hoặc ±10 frame) rồi bấm Scan Strip. So s
 
 ![Xem trước bằng Filmstrip](../store-assets/screenshots/02-filmstrip.png)
 
-### 3. Zoom và xoay video
+### 3. Zoom, xoay và lật video
 
-Dùng Shift + cuộn chuột để zoom quanh con trỏ và Shift + Alt + cuộn chuột để xoay. Kéo video đã zoom để di chuyển vùng xem hoặc dùng kính phóng đại để soi chi tiết.
+Dùng Shift + cuộn chuột để zoom quanh con trỏ và Shift + Alt + cuộn chuột để xoay. Kéo video đã zoom để di chuyển vùng xem, bật lật ngang / lật dọc từ thanh viewer (hoặc phím `H` / `V`), hoặc dùng kính phóng đại để soi chi tiết.
 
 ![Zoom và xoay video](../store-assets/screenshots/03-zoom-rotate.png)
 
@@ -68,6 +68,7 @@ Mở popup extension để cấu hình viewer, tùy chỉnh phím tắt mở/đ�
 | `Space` | Phát / tạm dừng |
 | `A` / `R` | Ghim ts₀ / quay lại ts₀ |
 | `C` / `S` | Quét filmstrip / lưu PNG |
+| `H` / `V` | Lật ngang / lật dọc video |
 | `Shift + Wheel` | Zoom quanh con trỏ |
 | `Shift + Alt + Wheel` | Xoay quanh con trỏ |
 | `Esc` | Đóng viewer |

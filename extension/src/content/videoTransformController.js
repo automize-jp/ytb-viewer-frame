@@ -140,18 +140,9 @@
         return;
       }
 
-      const parts = [];
-      if (Math.abs(state.scale - 1) >= 0.005) {
-        parts.push(`${state.scale.toFixed(2)}x`);
-      }
-      if (Math.abs(state.rotationDeg) >= 0.05) {
-        const sign = state.rotationDeg > 0 ? '+' : '';
-        parts.push(`${sign}${state.rotationDeg}°`);
-      }
-      if (!parts.length) {
-        parts.push(I18n ? I18n.t('transform.pan') : 'Pan');
-      }
-      label.textContent = parts.join(' · ');
+      label.textContent = ZoomMath.formatTransformSummary(state, {
+        panLabel: I18n ? I18n.t('transform.pan') : 'Pan',
+      });
       hud.style.display = 'flex';
     }
 
@@ -187,6 +178,16 @@
     function reset() {
       state = ZoomMath.createDefaultState();
       applyToVideo();
+    }
+
+    function toggleFlip(axis) {
+      const video = findActiveVideo() || activeVideo;
+      if (!video) return getState();
+      bindVideo(video);
+      activeContainer = findPlayerContainer(video);
+      state = ZoomMath.toggleFlip(state, axis);
+      applyToVideo();
+      return getState();
     }
 
     function isPointerInVideoViewport(clientX, clientY, event) {
@@ -330,6 +331,8 @@
     return {
       attach,
       reset,
+      toggleFlipX: () => toggleFlip('x'),
+      toggleFlipY: () => toggleFlip('y'),
       bindVideo,
       getState,
       subscribe,
